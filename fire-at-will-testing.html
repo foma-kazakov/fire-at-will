@@ -4060,6 +4060,17 @@ function biomeById(id){ return REGIONS.concat(ISLE_REGIONS,SHROOM_REGIONS,BEACH_
 function biomeList(){ return REGIONS.concat(halloweenOn()?ISLE_REGIONS:[],shroomedOn()?SHROOM_REGIONS:[]); }
 function themeAt(r,c){ return biomeTiles.get(r+','+c)||((splitEdge&&c>=splitEdge[r]&&themeB)?themeB:theme); }
 function groundAt(r,c){ const th=themeAt(r,c); return th?th.ground:'#3e5230'; }
+// does this map have more than one kind of grass (a split level or Biome-brush tiles)? then the borders fade into each other
+function mixedGround(){ return !!(biomeTiles.size||(splitEdge&&themeB)); }
+// the grass under a point in pixels, with the borders between two kinds of grass frayed: the point is nudged by a smooth
+// wobble plus a little grain before its tile is looked up, so near a border bits of both kinds mingle instead of meeting on a straight tile edge
+function themeAtPx(x,y){
+  if(!mixedGround())return themeAt(Math.floor(y/CELL),Math.floor(x/CELL));
+  const u=x/CELL, v=y/CELL, g1=((Math.sin(x*12.9898+y*78.233)*43758.5453)%1+1)%1, g2=((Math.sin(x*39.3468+y*11.135)*24634.6345)%1+1)%1;
+  const ju=0.34*Math.sin(v*1.37+u*0.51+1.3)+0.2*Math.sin(v*3.11-u*1.73+4.1)+(g1-0.5)*0.62,
+        jv=0.34*Math.sin(u*1.29-v*0.47+2.6)+0.2*Math.sin(u*2.87+v*1.91+0.7)+(g2-0.5)*0.62;
+  const c=Math.max(0,Math.min(COLS-1,Math.floor(u+ju))), r=Math.max(0,Math.min(ROWS-1,Math.floor(v+jv)));
+  return themeAt(r,c); }
 const RS=2;   // render scale: crisp on high-density screens
 // ART PASS 2: one light for everything. While SHADE is set, every opaque flat fill on the main canvas is lit from the top-left
 // (pale rim on the lit side, deeper tone on the far side) so towers and enemies read as round volumes instead of flat cut-outs.
@@ -9385,41 +9396,35 @@ function buildTerrain(){
     return 'rgb('+cl(((n>>16)&255)+amt)+','+cl(((n>>8)&255)+amt)+','+cl((n&255)+amt)+')';
   };
   const farmAt=(r,c)=>{ const th=themeAt(r,c); return farmGround(th?th.ground:''); };
+  const farmPx=(x,y)=>{ const th=themeAtPx(x,y); return farmGround(th?th.ground:''); };   // the same, with frayed borders
+  const groundFill=th=>{ const g=th?th.ground:'#3e5230', f=farmGround(g); return f<0?g:f?'#5e4114':'#8b611f'; };
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){ ctx.fillStyle=groundFill(themeAt(r,c)); ctx.fillRect(c*CELL,r*CELL,CELL,CELL); }
+  // two kinds of grass on one map (a split level, Biome-brush tiles): the ground colour is laid in small frayed bits
+  // and blurred, so the kinds fade into each other over about a tile instead of meeting on a hard tile edge
+  if(mixedGround()){ const M=CELL, q=CELL/4, m=document.createElement('canvas'); m.width=Math.ceil((CW+2*M)*RS); m.height=Math.ceil((CH+2*M)*RS);
+    const mc=m.getContext('2d'); mc.setTransform(RS,0,0,RS,M*RS,M*RS);
+    for(let y=-M;y<CH+M;y+=q)for(let x=-M;x<CW+M;x+=q){ mc.fillStyle=groundFill(themeAtPx(Math.max(1,Math.min(CW-1,x+q/2)),Math.max(1,Math.min(CH-1,y+q/2)))); mc.fillRect(x,y,q+0.5,q+0.5); }
+    ctx.save(); ctx.filter='blur('+Math.max(1,Math.round(CELL*0.24*RS))+'px)'; ctx.drawImage(m,-M,-M,CW+2*M,CH+2*M); ctx.restore(); }
+  const nearFarm=(r,c)=>{ for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(farmAt(r+dr,c+dc)>=0)return true; return false; };
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    const th=(splitEdge&&c>=splitEdge[r]&&themeB)?themeB:theme;   // the map's own grass; brushed tiles go on top below
-    ctx.fillStyle=th?th.ground:'#3e5230';
-    ctx.fillRect(c*CELL,r*CELL,CELL,CELL);
-  }
-  // Biome-brush tiles: each painted grass is laid over the map's as one soft-edged patch (a blurred union of its tiles),
-  // so joins, inside corners and diagonals all blend smoothly instead of showing tile seams
-  if(biomeTiles.size){ const groups=new Map();
-    biomeTiles.forEach((reg,k)=>{ const g=reg.ground; if(!groups.has(g))groups.set(g,[]); groups.get(g).push(k.split(',').map(Number)); });
-    const M=CELL;                                            // a margin, so the blur has solid colour beyond the map's edge
-    groups.forEach((cells,g)=>{ const m=document.createElement('canvas'); m.width=(CW+2*M)*RS; m.height=(CH+2*M)*RS;
-      const mc=m.getContext('2d'); mc.setTransform(RS,0,0,RS,M*RS,M*RS); mc.fillStyle=g;     // the whole patch solid first, so no seams inside it
-      cells.forEach(([r,c])=>{ const x0=c===0?-CELL:c*CELL, y0=r===0?-CELL:r*CELL, x1=c===COLS-1?CW+CELL:(c+1)*CELL, y1=r===ROWS-1?CH+CELL:(r+1)*CELL;
-        mc.fillRect(x0,y0,x1-x0+0.5,y1-y0+0.5); });
-      ctx.save(); ctx.filter='blur('+Math.round(CELL*0.16*RS)+'px)'; ctx.drawImage(m,-M,-M,CW+2*M,CH+2*M); ctx.restore(); }); }
-  // Pumpkin Farm ground: warm ochre earth with a fine dotted weave, darker blotches and wisps of dry straw
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){ const f=farmAt(r,c); if(f<0||biomeTiles.has(r+','+c))continue;   // all the earth first, so patches can spill over tile edges (brushed earth is already soft-edged)
-    ctx.fillStyle=f?'#5e4114':'#8b611f'; ctx.fillRect(c*CELL,r*CELL,CELL,CELL); }
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    const f=farmAt(r,c); if(f<0)continue;
+    if(!nearFarm(r,c))continue;                       // each bit checks the frayed ground under it, so the farm earth fades out at its border
     const x0=c*CELL, y0=r*CELL;
     for(let k=0;k<3;k++){ const n1=hashAt(r*3.1+k,c*5.7), n2=hashAt(c*2.9+k,r*6.3);           // soft darker and lighter patches
+      if(farmPx(x0+n1*CELL,y0+n2*CELL)<0)continue;
       ctx.fillStyle=k===2?'rgba(255,215,140,.07)':'rgba(40,22,4,.10)';
       ctx.beginPath();ctx.ellipse(x0+n1*CELL,y0+n2*CELL,CELL*(0.3+n1*0.3),CELL*(0.2+n2*0.25),n1*3,0,Math.PI*2);ctx.fill(); }
-    ctx.fillStyle=f?'rgba(20,10,0,.28)':'rgba(60,34,6,.32)';                                    // the fine dot weave
-    const D=4; for(let yy=1;yy<CELL;yy+=D)for(let xx=((yy/D)%2?D/2:0)+1;xx<CELL;xx+=D)ctx.fillRect(x0+xx,y0+yy,1,1);
+    const D=4; for(let yy=1;yy<CELL;yy+=D)for(let xx=((yy/D)%2?D/2:0)+1;xx<CELL;xx+=D){ const f=farmPx(x0+xx,y0+yy); if(f<0)continue;   // the fine dot weave
+      ctx.fillStyle=f?'rgba(20,10,0,.28)':'rgba(60,34,6,.32)'; ctx.fillRect(x0+xx,y0+yy,1,1); }
     ctx.lineCap='round';
     for(let k=0;k<4;k++){ const n1=hashAt(r*7.3+k*1.9,c*2.1), n2=hashAt(c*4.3+k*3.7,r*1.3), a=n1*Math.PI;   // dry straw
       if(hashAt(k*9.1+r,c*0.7)<0.4)continue;
-      ctx.strokeStyle=k%2?'rgba(214,168,82,.55)':'rgba(70,42,10,.45)'; ctx.lineWidth=1.1;
       const sx=x0+n1*CELL, sy=y0+n2*CELL, L=4+n2*4;
+      if(farmPx(sx,sy)<0)continue;
+      ctx.strokeStyle=k%2?'rgba(214,168,82,.55)':'rgba(70,42,10,.45)'; ctx.lineWidth=1.1;
       ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(a)*L,sy+Math.sin(a)*L);ctx.stroke(); }
   }
   // the pumpkin patch spreads: long vines with leaves and curling tendrils creep over it, little pumpkins sprout on them
-  { const farmPt=(x,y)=>{ const r=Math.floor(y/CELL), c=Math.floor(x/CELL); return r>=0&&c>=0&&r<ROWS&&c<COLS&&!pathSet.has(r+','+c)&&farmAt(r,c)>=0; };
+  { const farmPt=(x,y)=>{ const r=Math.floor(y/CELL), c=Math.floor(x/CELL); return r>=0&&c>=0&&r<ROWS&&c<COLS&&!pathSet.has(r+','+c)&&farmPx(x,y)>=0; };
     const nV=Math.round(COLS*ROWS/5);
     ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
     for(let v=0;v<nV;v++){
@@ -9455,12 +9460,11 @@ function buildTerrain(){
   // fine speckle texture tinted from the biome itself — no pale smears
   ctx.save();
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    const th=themeAt(r,c);
-    const base=(th&&th.ground)?th.ground:'#3e5230';
-    if(farmGround(base)>=0)continue;
     for(let k=0;k<7;k++){
       const n1=hashAt(r*5.1+k*2.7,c*3.3), n2=hashAt(c*7.7+k*1.3,r*4.1), n3=hashAt(k*3.1+c,r*1.9);
       const x=c*CELL+n1*CELL, y=r*CELL+n2*CELL;
+      const th=themeAtPx(x,y), base=(th&&th.ground)?th.ground:'#3e5230';   // each fleck takes the grass under it, so they mingle at a border
+      if(farmGround(base)>=0)continue;
       ctx.globalAlpha=0.22+n3*0.2;
       ctx.fillStyle=shade(base,n3>0.5?16:-14);
       const w=1.6+n3*2.2, h=1.4+n1*1.6;
@@ -9472,7 +9476,8 @@ function buildTerrain(){
   ctx.save(); ctx.lineCap='round';
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
     if(pathSet.has(r+','+c))continue;
-    const th=themeAt(r,c);
+    const n1=hashAt(r*5.9,c*3.7), n2=hashAt(c*8.3,r*4.9);
+    const th=themeAtPx(c*CELL+6+n1*(CELL-12),r*CELL+8+n2*(CELL-14));
     const base=(th&&th.ground)?th.ground:'#3e5230';
     if(farmGround(base)>=0)continue;
     if(groundRegion(base)==='beach'){                       // wind ripples in the sand
@@ -9481,7 +9486,6 @@ function buildTerrain(){
         ctx.strokeStyle=shade(base,k?-30:-24); ctx.beginPath(); ctx.moveTo(x0,yy);
         ctx.quadraticCurveTo((x0*3+x1)/4,yy-2.5,(x0+x1)/2,yy); ctx.quadraticCurveTo((x0+x1*3)/4,yy+2.5,x1,yy); ctx.stroke(); }
       continue; }
-    const n1=hashAt(r*5.9,c*3.7), n2=hashAt(c*8.3,r*4.9);
     if(n1<0.52)continue;
     const tx=c*CELL+6+n1*(CELL-12), ty=r*CELL+8+n2*(CELL-14);
     const h=3+n2*3;
@@ -9506,12 +9510,21 @@ function buildTerrain(){
     ctx.fillStyle=th?th.pathCol:'#8a7551';
     ctx.fillRect(pc.col*CELL,pc.row*CELL,CELL,CELL);
   });
+  // where the road runs from one kind of grass into another its colour fades over too (frayed bits, blurred, kept inside the road)
+  if(mixedGround()&&pathCells.length&&new Set(pathCells.map(pc=>{ const th=themeAt(pc.row,pc.col); return th?th.pathCol:''; })).size>1){
+    const q=CELL/4, m=document.createElement('canvas'); m.width=Math.ceil(CW*RS); m.height=Math.ceil(CH*RS);
+    const mc=m.getContext('2d'); mc.setTransform(RS,0,0,RS,0,0); mc.filter='blur('+Math.max(1,Math.round(CELL*0.24*RS))+'px)';
+    const sub=document.createElement('canvas'); sub.width=m.width; sub.height=m.height; const sc=sub.getContext('2d'); sc.setTransform(RS,0,0,RS,0,0);
+    sc.fillStyle=(theme&&theme.pathCol)||'#8a7551'; sc.fillRect(0,0,CW,CH);
+    for(let y=0;y<CH;y+=q)for(let x=0;x<CW;x+=q){ const th=themeAtPx(x+q/2,y+q/2); sc.fillStyle=(th&&th.pathCol)||'#8a7551'; sc.fillRect(x,y,q+0.5,q+0.5); }
+    mc.drawImage(sub,0,0,CW,CH); mc.filter='none';
+    const road=new Path2D(); pathCells.forEach(pc=>road.rect(pc.col*CELL,pc.row*CELL,CELL,CELL));
+    ctx.save(); ctx.clip(road); ctx.drawImage(m,0,0,CW,CH); ctx.restore(); }
   ctx.save();
   pathCells.forEach(pc=>{
-    const th=themeAt(pc.row,pc.col);
-    const base=(th&&th.pathCol)?th.pathCol:'#8a7551';
     for(let k=0;k<9;k++){
       const n1=hashAt(pc.row*9.1+k*1.7,pc.col*4.3), n2=hashAt(pc.col*6.7+k*2.3,pc.row*2.9), n3=hashAt(k*5.3+pc.row,pc.col*3.1);
+      const th=themeAtPx(pc.col*CELL+n1*CELL,pc.row*CELL+n2*CELL), base=(th&&th.pathCol)?th.pathCol:'#8a7551';
       ctx.globalAlpha=0.2+n3*0.22;
       ctx.fillStyle=shade(base,n3>0.45?18:-20);
       ctx.beginPath();
@@ -9567,11 +9580,11 @@ function buildTerrain(){
   const seaSet=new Set(lake.filter(l=>l.sea||l.lava).map(l=>l.row+','+l.col));
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
     if(pathSet.has(r+','+c)||seaSet.has(r+','+c))continue;
-    const th=themeAt(r,c);
-    const gnd=(th&&th.ground)||'#83A84E', nn=parseInt(gnd.slice(1),16);
-    const dark=(0.2126*((nn>>16)&255)+0.7152*((nn>>8)&255)+0.0722*(nn&255))/255<0.34;
     const h=hashAt(r*13.7+3,c*7.9+1); if(h<0.7)continue;
     const x=c*CELL+6+hashAt(c*2.1,r*9.3)*(CELL-12), y=r*CELL+8+hashAt(r*4.7,c*1.3)*(CELL-14);
+    const th=themeAtPx(x,y);
+    const gnd=(th&&th.ground)||'#83A84E', nn=parseInt(gnd.slice(1),16);
+    const dark=(0.2126*((nn>>16)&255)+0.7152*((nn>>8)&255)+0.0722*(nn&255))/255<0.34;
     const pick=hashAt(r*1.9,c*6.1);
     const reg=groundRegion(gnd);
     if(reg){ drawGroundBit(ctx,reg,x,y,pick,hashAt(c*3.7,r*2.9)); continue; }
@@ -9642,22 +9655,25 @@ function polishTerrain(ctx,hashAt,shade){
   ctx.save(); ctx.lineCap='round';
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
     if(pathSet.has(r+','+c)||seaSet.has(r+','+c))continue;
-    const th=themeAt(r,c), base=(th&&th.ground)?th.ground:'#3e5230';
-    if(farmGround(base)>=0||groundRegion(base)==='beach')continue;
-    const gn=(parseInt(base.slice(1),16)>>8&255)>(parseInt(base.slice(1),16)>>16&255)*1.05;
+    const okGrass=b=>farmGround(b)<0&&groundRegion(b)!=='beach';
     for(let k=0;k<9;k++){
       const n1=hashAt(r*3.7+k*1.9,c*5.1+k), n2=hashAt(c*4.3+k*2.7,r*1.9+k*0.5), n3=hashAt(k*2.9+r*0.3,c*3.3+k);
       const x=c*CELL+n1*CELL, y=r*CELL+n2*CELL, h=3.5+n3*5, lean=(n1-0.5)*3.5;
+      const bt=themeAtPx(x,y), base=(bt&&bt.ground)?bt.ground:'#3e5230';   // each blade takes the grass under it, so two kinds mingle at a border
+      if(!okGrass(base))continue;
       ctx.lineWidth=1.1+n3*0.5;
       ctx.globalAlpha=0.2; ctx.strokeStyle=shade(base,-30);
       ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(x+lean*0.4,y-h*0.55,x+lean,y-h); ctx.stroke();
       ctx.globalAlpha=0.22; ctx.strokeStyle=shade(base,n3>0.5?30:14);
       ctx.beginPath(); ctx.moveTo(x+1,y); ctx.quadraticCurveTo(x+1+lean*0.4,y-h*0.5,x+1+lean*1.1,y-h*0.9); ctx.stroke();
     }
-    if(gn&&hashAt(r*8.1,c*2.7)>0.8){                 // a clover patch
+    if(hashAt(r*8.1,c*2.7)>0.8){                     // a clover patch
       const x=c*CELL+6+hashAt(c*1.3,r*6.1)*(CELL-12), y=r*CELL+6+hashAt(r*2.1,c*3.9)*(CELL-12);
+      const ct=themeAtPx(x,y), base=(ct&&ct.ground)?ct.ground:'#3e5230';
+      const gn=okGrass(base)&&(parseInt(base.slice(1),16)>>8&255)>(parseInt(base.slice(1),16)>>16&255)*1.05;
+      if(gn){
       ctx.globalAlpha=0.5; ctx.fillStyle=shade(base,-18);
-      for(let q=0;q<3;q++){ const a=q/3*Math.PI*2+hashAt(c,r)*3; ctx.beginPath(); ctx.arc(x+Math.cos(a)*1.8,y+Math.sin(a)*1.8,1.5,0,Math.PI*2); ctx.fill(); }
+      for(let q=0;q<3;q++){ const a=q/3*Math.PI*2+hashAt(c,r)*3; ctx.beginPath(); ctx.arc(x+Math.cos(a)*1.8,y+Math.sin(a)*1.8,1.5,0,Math.PI*2); ctx.fill(); } }
     }
   }
   ctx.restore();
@@ -9682,11 +9698,11 @@ function polishTerrain(ctx,hashAt,shade){
     // pebbles and fine dirt crumbs on the road, each with a pale lit edge and a dark shadow
     ctx.save();
     pathCells.forEach(pc=>{
-      const th=themeAt(pc.row,pc.col), base=(th&&th.pathCol)?th.pathCol:'#8a7551';
       for(let k=0;k<5;k++){
         const n1=hashAt(pc.row*6.1+k*2.3,pc.col*3.7+k), n2=hashAt(pc.col*5.3+k*1.7,pc.row*2.1+k*3), n3=hashAt(k*4.1+pc.row*0.9,pc.col*2.3);
         if(n3<0.28)continue;
         const x=pc.col*CELL+4+n1*(CELL-8), y=pc.row*CELL+4+n2*(CELL-8), w=1.3+n3*2.4, h=w*0.7, a=n2*3;
+        const th=themeAtPx(x,y), base=(th&&th.pathCol)?th.pathCol:'#8a7551';
         ctx.globalAlpha=0.35; ctx.fillStyle='#000'; ctx.beginPath(); ctx.ellipse(x+0.8,y+1,w,h,a,0,Math.PI*2); ctx.fill();
         ctx.globalAlpha=0.95; ctx.fillStyle=shade(base,n3>0.6?-4:10); ctx.beginPath(); ctx.ellipse(x,y,w,h,a,0,Math.PI*2); ctx.fill();
         ctx.globalAlpha=0.5; ctx.fillStyle=shade(base,48); ctx.beginPath(); ctx.ellipse(x-w*0.25,y-h*0.35,w*0.55,h*0.4,a,0,Math.PI*2); ctx.fill();
