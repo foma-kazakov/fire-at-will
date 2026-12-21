@@ -112,6 +112,8 @@ A tower defense game. You place towers on grass tiles beside the road, and enemi
 7. **The Kingdom**
 
 ### Built levels
+**Lives (21 Dec 2026, foma):** every level starts with **10 lives**: campaign, bonus, Halloween island, Glowshroom Valley, the sandbox and DLC levels that don't set their own (the history notes below still say 20 or 25, which was the old value). Only the Enemy Tester keeps 999.
+
 | # | Name | Waves | Start gold | Notes |
 |---|------|-------|-----------|-------|
 | 1 | First Steps | 5 | 220 | Tutorial |
