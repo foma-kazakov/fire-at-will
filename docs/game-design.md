@@ -99,6 +99,7 @@ A tower defense game. You place towers on grass tiles beside the road, and enemi
 - **Map obstacles:** trees and webbed ruins block building and can be cleared for gold: trees 100, ruins 75, webs 25. Solid webs can't be removed.
 - **Pause menu:** Resume, Settings, Shop ("coming soon"), and Save & Exit, which saves the run so you can continue it later from the main menu.
 - **DLC:** extra level packs as JSON files, loaded on the DLC screen; the desktop app reads `Documents/Fire at Will/DLC` by itself. Format and details in [dlc.md](dlc.md). Added 21 Oct 2026.
+- **Timed DLC (21 Dec 2026, foma):** a DLC file can say when it is open: `openFrom`/`openUntil` dates, `opensIn` ("1d", "30m") and `openFor` ("5h"), counted from when the game first sees it. A closed DLC is still shown but nothing in it is clickable (greyed card with a live countdown, island levels locked, style/music off), and it opens or closes by itself on time. Format in docs/dlc.md.
 - **Languages:** English, Russian (full), Spanish, Hindi, Chinese, French, Arabic and Ukrainian (the last six cover menu basics only).
 - **Music:** generated in code. It starts on load, or on the first tap if the browser blocks sound. The Testing app has its own two tracks: a calm electric-piano "lab" groove on its screens and a faster E-minor synth drive in test battles.
 
