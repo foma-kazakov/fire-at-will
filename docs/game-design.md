@@ -130,6 +130,7 @@ A tower defense game. You place towers on grass tiles beside the road, and enemi
 | B2 | The Silk Warren | 14 | 1000 | Bonus; 25×16; 5 dens, 2 spider nests, egg sacs, 2 bases |
 | B3 | The Queen's Lair | 15 | 900 | Bonus; 31×20; the Spider Queen climbs out of her lair in the last wave (boss), lakes with lake spawns, silk bridge |
 | 13 | Sandy Crossing | 11 | 620 | Deserts 1 (21 Dec 2026, foma's map): 2 spawns joining before the base, tumbleweeds, 3 Egyptian ruins, sandy path; bandits, mummies, scorpions; mirages in waves 6 and 9. Gold and waves are Claude's picks |
+| 14 | Town Ruins | 12 | 680 | Deserts 2 (21 Dec 2026, foma's map): 3 spawns, 2 bases, ancient path, Egyptian ruins, sandstorm totem, 2 scorpion nests, ancient ruins (mummies); mirages in waves 5 and 10. Gold and waves are Claude's picks |
 
 **Tumor Mother (24 Oct 2026, designed by foma; first of the boss update):** the Dark Forest boss, arriving about a third of the way into the final wave of The Mire Crossing. A huge heaving mound of flesh with pustules, a cluster of eyes and tumorlings budding off its back. foma set 3000 HP, slow, spawns tumors, jumps to the opposite road, spits slime that stuns a tower for 7 s. Claude's picks (`MOTHER` in the code, `updateTumorMother`): speed 0.3 (slower than a Tumor), reward 120; every 8 s it stops and births 3 tumorlings, every third birth one full Tumor instead; every 12–20 s it leaps (about a second in the air) to the road furthest from it, landing at the same distance from the base, so the jump never gains or loses ground; every 6 s it spits a slime ball at the nearest tower within 4 tiles (not Farms or Menders), which drips with slime while stunned. Immune to poison, can't be infected or swallowed by Scorchwood.
 
@@ -316,7 +317,7 @@ A separate app with its own play link and desktop builds: `fire-at-will-testing.
   - Spider queen boss: built 4 Nov 2026 as the Spider Queen (see above), with stomp swarms instead of spiderlings from her mouth
 - **Big bush:** intended to spawn enemies later; it has no use yet.
 - **The "big spider kingdom" level:** the user is building it in the sandbox.
-- **Remaining regions:** the rest of the Deserts (Sandy Crossing is built), Mountains, Jungle, Depths and Kingdom levels aren't built yet.
+- **Remaining regions:** the rest of the Deserts (Sandy Crossing and Town Ruins are built), Mountains, Jungle, Depths and Kingdom levels aren't built yet.
 - **Achievements:** conditions for the two "???" ones.
 - **Shop:** in the pause menu, currently "coming soon".
 - **Other projects (separate):** **Last Stand**, a spin-off tower defense, and **Fire at Will: Hold 'Em**, a multiplayer tower defense inspired by Kingdom Rush Battles.
