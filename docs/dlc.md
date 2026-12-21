@@ -24,7 +24,7 @@ DLC levels never touch campaign progress (`fireAtWill.progress`). They give no g
       "name": "Silk Gate",
       "region": "forest",
       "startGold": 500,
-      "lives": 20,
+      "lives": 10,
       "hpMul": 1.4,
       "waves": [
         [["grunt", 10, 560]],
@@ -55,7 +55,7 @@ Each level:
 | `name` | `Level N` | Level name (stays English). |
 | `region` | `fields` | Look of a region: `fields`, `forest`, `desert`, `mountain`, `jungle`, `hell`, `kingdom`. The map's own grass and road colours from the code are kept. |
 | `startGold` | 400 | Gold at the start. |
-| `lives` | 20 | Lives. |
+| `lives` | 10 | Lives. |
 | `hpMul`, `speedMul` | 1 | Enemy health and speed multipliers (campaign Dark Forest levels are about 1.6–2.2 health). |
 | `waves` | sandbox waves | A list of waves; each wave is a list of `[enemy, count, gap in ms]` groups (or `{"type","count","gap"}`). Enemies: `grunt`, `runner`, `gunner`, `thief`, `husker`, `brute`, `rat`, `tumor`, `tumorling`, `drowned`, `spider`, `bigspider`, `grassmer`, `zombie`, `skeleton`, `skeletonknight`, `zombiegrunt`, `jack`, `gravedigger`, `pumpkinbomber`, `fungling`, `shroomwarrior`, `abomination`. |
 | `waveScript` | from the code | Waves made in the Testing app's Waves control (the level code carries them). Each wave is a list of `{"type":"grunt","count":5,"every":0.5}` enemy blocks `{"wait":3}` cooldowns, `{"house":2}` (abandoned house number 2 breaks its door at that moment) and `{"fungi":1}` (glowshroom house number 1 lets out its 2-5 mushrooms), played with exact timing. Houses are numbered in the order they were placed; with any House or FungiHouse block in the waves, those houses no longer go off on their own. Used when `waves` is left out. |
