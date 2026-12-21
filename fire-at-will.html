@@ -1498,7 +1498,9 @@ function soundOn(){ const p=sndPackInstalled(); if(!p||!p.tracks)return false; c
 function setSoundPack(on){ try{ localStorage.setItem(SND_KEY,on?'on':'off'); }catch(e){} restartMusic(); }
 function restartMusic(){ if(!actx)return; stopMusic();
   if(document.getElementById('gameScreen').classList.contains('active'))startBattleMusic(); else startMenuMusic(); }
-function sndTrack(id){ const p=sndPackInstalled(), T=(p&&p.tracks)||{}; return T[id]||T.fields||{bpm:100,layers:[]}; }
+// an older pack without a place's own track plays the nearest one it has
+const SND_FALLBACK={spiders:'forest',docks:'beach'};
+function sndTrack(id){ const p=sndPackInstalled(), T=(p&&p.tracks)||{}; return T[id]||T[SND_FALLBACK[id]]||T.fields||{bpm:100,layers:[]}; }
 const SND_NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 function sndFreq(tok){ const m=/^([A-G])([#b]?)(-?\d)$/.exec(tok); if(!m)return 0;
   const n=SND_NOTE[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12*(+m[3]+1); return 440*Math.pow(2,(n-69)/12); }
@@ -1593,6 +1595,8 @@ const SND_AMB={
   bubbles:(t,o)=>{ if(Math.random()<0.3)for(let k=0;k<3;k++)sndOsc('sine',300+Math.random()*200,t+k*0.09,0,0.03,0.004,0.08,o,{pluck:1,from:0.5,slide:0.07}); },
   twinkle:(t,o)=>{ if(Math.random()<0.4)sndOsc('sine',[1480,1661,1865,2217,2489][Math.floor(Math.random()*5)],t,0,0.025,0.01,1.2,o,{pluck:1}); },
   fire:(t,o)=>{ for(let k=0;k<4;k++)if(Math.random()<0.6)sndNz(t+Math.random()*0.9,0.015,0.03+Math.random()*0.03,o,{f:2500}); },
+  skitter:(t,o)=>{ if(Math.random()<0.3){ const s=t+Math.random()*0.5; for(let k=0;k<5+Math.floor(Math.random()*5);k++)sndNz(s+k*0.03,0.008,0.018,o,{type:'bandpass',f:3200+Math.random()*1800,q:3}); } },
+  creak:(t,o)=>{ if(Math.random()<0.14)sndOsc('sawtooth',80+Math.random()*40,t,0.5,0.018,0.15,0.3,o,{from:1.35,slide:0.6,bp:650,q:6}); },
 };
 // beds that sound all the time: wind, sea waves, a low fire roar
 function sndBed(kind,out){
@@ -1662,6 +1666,9 @@ function sndSfx(name){
 // which track a battle gets: the land the level is on (sandbox maps by their ground colour)
 function sndBattleId(){
   const th=theme; if(!th)return 'fields';
+  if(lake.some(l=>l.dock))return 'docks';                                   // Devil's Docks: any map with a dock
+  const L=currentLevel!==TEST_SLOT&&LEVELS[currentLevel];
+  if(queens.length||(L&&L.bonus&&L.region&&L.region.id==='forest'))return 'spiders';   // the Dark Forest's spider dens (bonus levels) or a spider queen's lair
   const g=String(th.ground||'').toLowerCase();
   const isle=groundRegion(g); if(isle)return isle;
   const main=REGIONS.find(r=>r.ground.toLowerCase()===g||(r.ground2&&r.ground2.toLowerCase()===g));
@@ -1682,7 +1689,7 @@ function sndBattle(){ setTimeout(()=>{ if(!soundOn()||!document.getElementById('
 Object.assign(I18N.ru,{"Sound pack on: new music and sounds.":"Звуковой пакет включён: новая музыка и звуки.","Drop sound-pack.json on the DLC screen first (Main menu → DLC).":"Сначала перетащите sound-pack.json на экран DLC (Главное меню → DLC).",
   "Classic music and sounds are back.":"Классическая музыка и звуки вернулись.","Sound pack: on":"Звуковой пакет: вкл.","Sound pack: off":"Звуковой пакет: выкл.",
   "Gives the game new music and sounds":"Даёт игре новую музыку и звуки",
-  "New sounds for Fire at Will: music for the menu, the campaign map, every land, the DLC lands and boss fights, plus new shooting, hit, building, wave and win/lose sounds. Drop this file on the DLC screen. Switch it off and on with the codes CLASSIC and SOUND.":"Новые звуки для Fire at Will: музыка для меню, карты кампании, всех земель, земель DLC и битв с боссами, а также новые звуки выстрелов, попаданий, постройки, волн, победы и поражения. Перетащите этот файл на экран DLC. Выключается и включается кодами CLASSIC и SOUND.",
+  "New sounds for Fire at Will: music for the menu, the campaign map, every land, the spider dens, the DLC lands and boss fights, plus new shooting, hit, building, wave and win/lose sounds. Drop this file on the DLC screen. Switch it off and on with the codes CLASSIC and SOUND.":"Новые звуки для Fire at Will: музыка для меню, карты кампании, всех земель, паучьих логов, земель DLC и битв с боссами, а также новые звуки выстрелов, попаданий, постройки, волн, победы и поражения. Перетащите этот файл на экран DLC. Выключается и включается кодами CLASSIC и SOUND.",
   "New music for the menu, the campaign map, every biome, the DLC lands and boss fights. Switch it on and off on the DLC screen, or with the codes SOUND and CLASSIC.":"Новая музыка для меню, карты кампании, всех биомов, земель DLC и битв с боссами. Включается и выключается на экране DLC или кодами SOUND и CLASSIC."});
 function redeemCode(){
   const inp=document.getElementById('redeemInput');

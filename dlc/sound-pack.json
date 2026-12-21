@@ -3,8 +3,8 @@
  "id": "sound-pack",
  "name": "Sound Pack",
  "author": "foma",
- "version": "1.1",
- "description": "New sounds for Fire at Will: music for the menu, the campaign map, every land, the DLC lands and boss fights, plus new shooting, hit, building, wave and win/lose sounds. Drop this file on the DLC screen. Switch it off and on with the codes CLASSIC and SOUND.",
+ "version": "1.2",
+ "description": "New sounds for Fire at Will: music for the menu, the campaign map, every land, the spider dens, the DLC lands and boss fights, plus new shooting, hit, building, wave and win/lose sounds. Drop this file on the DLC screen. Switch it off and on with the codes CLASSIC and SOUND.",
  "music": "sound",
  "levels": [],
  "tracks": {
@@ -597,6 +597,94 @@
      "i": "kick",
      "v": 0.6,
      "p": "x . . . . . . . x . . . . . . ."
+    }
+   ]
+  },
+  "spiders": {
+   "name": "Spider Dens",
+   "bpm": 104,
+   "rev": 0.45,
+   "dly": 0.25,
+   "amb": [
+    "skitter",
+    "drips"
+   ],
+   "layers": [
+    {
+     "i": "pluck",
+     "v": 0.75,
+     "d": 0.2,
+     "p": "D4 F4 G#4 A4 D4 F4 G#4 A4 D4 F4 G#4 A4 D5 A4 G#4 F4 C#4 E4 G4 A4 C#4 E4 G4 A4 C#4 E4 G4 A#4 C#5 A#4 G4 E4 D4 F4 A4 C5 D4 F4 A4 C5 D4 F4 A4 C5 D5 C5 A4 F4 C#4 E4 G4 A#4 C#4 E4 G4 A#4 E5 D5 C#5 A#4 A4 G#4 G4 F4"
+    },
+    {
+     "i": "drone",
+     "v": 0.7,
+     "p": "D2+A2 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - D2+G#2 - - - - - - - - - - - - - - - C#2+G#2 - - - - - - - - - - - - - - -"
+    },
+    {
+     "i": "glass",
+     "v": 0.8,
+     "r": 0.8,
+     "p": "A5 . . . . . . . . . . . . . . . . . . . . . . . G#5 . . . . . . . . . . . . . . . F5 . . . . . . . . . . . E5 . . . D#5 . . . . . . ."
+    },
+    {
+     "i": "tick",
+     "v": 0.55,
+     "p": "x . x x . x . . x . x x . . x . x . x x . x . x . . x . x . x x"
+    },
+    {
+     "i": "tom",
+     "v": 0.6,
+     "p": "D2 . . . . . . . . . D2 . . . . . D2 . . . . . . . . . D2 . D2 . . ."
+    },
+    {
+     "i": "strings",
+     "v": 0.45,
+     "p": ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . D3+F3 - - - - - - - - - - - - - - - C#3+E3 - - - - - - - - - - - - - - -"
+    }
+   ]
+  },
+  "docks": {
+   "name": "Devil's Docks",
+   "bpm": 90,
+   "swing": 0.12,
+   "rev": 0.5,
+   "dly": 0.15,
+   "amb": [
+    "waves",
+    "creak"
+   ],
+   "layers": [
+    {
+     "i": "fiddle",
+     "v": 0.8,
+     "p": "E4 - G4 A4 B4 - - B4 A4 - G4 - E4 - - - D4 - F#4 G4 A4 - - A4 G4 - F#4 - D4 - - - E4 - G4 A4 B4 - D5 - E5 - D5 B4 A4 - G4 - F#4 - D4 - E4 - - - - - - - . . . ."
+    },
+    {
+     "i": "drone",
+     "v": 0.6,
+     "p": "E2+B2 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - D2+A2 - - - - - - - - - - - - - - - E2+B2 - - - - - - - - - - - - - - -"
+    },
+    {
+     "i": "bass",
+     "v": 0.85,
+     "p": "E2 . . B1 . . E2 . E2 . . B1 . . G2 . D2 . . A1 . . D2 . D2 . . A1 . . F#2 . E2 . . B1 . . E2 . C2 . . G1 . . C2 . B1 . . F#1 . . B1 . E2 . . B1 . . E2 ."
+    },
+    {
+     "i": "bell",
+     "v": 0.55,
+     "r": 0.9,
+     "p": "E5 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . B4 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."
+    },
+    {
+     "i": "tom",
+     "v": 0.65,
+     "p": "E2 . . . . . . . E2 . . E2 . . . ."
+    },
+    {
+     "i": "choir",
+     "v": 0.35,
+     "p": ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . B3 - - - - - - - - - - - - - - - G3 - - - - - - - - - - - - - - -"
     }
    ]
   },
