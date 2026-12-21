@@ -24,7 +24,7 @@ DLC levels never touch campaign progress (`fireAtWill.progress`). They give no g
       "name": "Silk Gate",
       "region": "forest",
       "startGold": 500,
-      "lives": 20,
+      "lives": 10,
       "hpMul": 1.4,
       "waves": [
         [["grunt", 10, 560]],
@@ -45,7 +45,7 @@ DLC levels never touch campaign progress (`fireAtWill.progress`). They give no g
 | `levels` | yes | One or more levels, played in any order. May be empty (`[]`) when `map`, `style` or `music` is set. |
 | `map` | no | Extra land the pack switches on in the campaign map. `"halloween"`: the Halloween island west of the Dark Forest. `"shroomed"`: the Glowshroom Valley, a night island off the bottom-right corner. `"docks"`: the Devil's Docks, misty shallows with small dark islands north-east of the Deserts (adds the Dock block to the Sandbox) (its art, like the Halloween island's, is in the game itself). |
 | `style` | no | A new look for the whole game (a skin pack). `"halloween"`: the Halloween style. Towers are repainted in purple and pumpkin orange with a lit jack o' lantern each, ordinary enemies wear costumes (pumpkin heads, witch hats, skulls, vampires, Frankenstein heads), field and forest trees grow as autumn and graveyard trees, bushes turn autumn red, the ground gets a purple dusk with little pumpkins and candles, and bats fly over. Once the Halloween DLC is in, a button above the campaign map downloads this pack ([dlc/halloween-style.json](../dlc/halloween-style.json)); after it is dropped on the DLC screen, the button becomes an on/off switch (the DLC card has one too). The switch is kept in `fireAtWill.dlc`. In the Testing app the pack is built in and starts off. |
-| `music`, `tracks` | no | New music. `"sound"`: the Sound Pack ([dlc/sound-pack.json](../dlc/sound-pack.json)), with `tracks` keyed by place: `menu`, `map`, a land id (`fields`, `forest`, `desert`, `mountain`, `jungle`, `hell`, `kingdom`, `graveyard`, `pumpkin`, `ashen`, `wretched`, `glowshroom`, `fungal`, `beach`) or `boss`. A track has `bpm`, optional `swing`, `rev` (reverb), `dly` (echo), `amb` (sounds of the place: `birds`, `gulls`, `crows`, `owl`, `crickets`, `drips`, `bubbles`, `twinkle`, `fire`, `wind`, `waves`) and `layers`: `{i: instrument, v: volume, p: pattern}`, where each pattern token is one 16th note (`C4`, `C4+E4+G4` chord, `.` rest, `-` hold, `x`/`o` drum hit/soft hit). `sfx` holds sound effects (`shoot`, `death`, `build`, `wave`, `win`, `lose`), each a list of `[instrument, note, volume, start seconds, length seconds]`. All music and sounds come from the file. Once installed, the codes `CLASSIC` and `SOUND` switch it off and on, and the DLC card has a switch. |
+| `music` | no | No longer used: the Sound Pack is built into the game since 21 Dec 2026 (`SOUND_PACK` in fire-at-will.html). A file with `"music":"sound"` is refused with a note saying so. |
 
 Each level:
 
@@ -55,7 +55,7 @@ Each level:
 | `name` | `Level N` | Level name (stays English). |
 | `region` | `fields` | Look of a region: `fields`, `forest`, `desert`, `mountain`, `jungle`, `hell`, `kingdom`. The map's own grass and road colours from the code are kept. |
 | `startGold` | 400 | Gold at the start. |
-| `lives` | 20 | Lives. |
+| `lives` | 10 | Lives. |
 | `hpMul`, `speedMul` | 1 | Enemy health and speed multipliers (campaign Dark Forest levels are about 1.6–2.2 health). |
 | `waves` | sandbox waves | A list of waves; each wave is a list of `[enemy, count, gap in ms]` groups (or `{"type","count","gap"}`). Enemies: `grunt`, `runner`, `gunner`, `thief`, `husker`, `brute`, `rat`, `tumor`, `tumorling`, `drowned`, `spider`, `bigspider`, `grassmer`, `zombie`, `skeleton`, `skeletonknight`, `zombiegrunt`, `jack`, `gravedigger`, `pumpkinbomber`, `fungling`, `shroomwarrior`, `abomination`. |
 | `waveScript` | from the code | Waves made in the Testing app's Waves control (the level code carries them). Each wave is a list of `{"type":"grunt","count":5,"every":0.5}` enemy blocks `{"wait":3}` cooldowns, `{"house":2}` (abandoned house number 2 breaks its door at that moment) and `{"fungi":1}` (glowshroom house number 1 lets out its 2-5 mushrooms), played with exact timing. Houses are numbered in the order they were placed; with any House or FungiHouse block in the waves, those houses no longer go off on their own. Used when `waves` is left out. |

@@ -112,6 +112,8 @@ A tower defense game. You place towers on grass tiles beside the road, and enemi
 7. **The Kingdom**
 
 ### Built levels
+**Lives (21 Dec 2026, foma):** every level starts with **10 lives**: campaign, bonus, Halloween island, Glowshroom Valley, the sandbox and DLC levels that don't set their own (the history notes below still say 20 or 25, which was the old value). Only the Enemy Tester keeps 999.
+
 | # | Name | Waves | Start gold | Notes |
 |---|------|-------|-----------|-------|
 | 1 | First Steps | 5 | 220 | Tutorial |
@@ -269,10 +271,12 @@ You start with 2 power slots, which can be raised to 3 with gems.
 | `BUSS` | Remove the LUSS bonus |
 | `RESET` | Wipe all progress |
 | `TEST` | Says Testing is its own app now |
-| `SOUND` | Switches the Sound Pack on again (needs dlc/sound-pack.json installed) |
+| `SOUND` | Switches the Sound Pack music on again (same as Settings → Music style) |
 | `CLASSIC` | Back to the classic music |
 
-**Sound Pack (3 Nov 2026, foma):** a DLC file, [dlc/sound-pack.json](../dlc/sound-pack.json): drop it on the DLC screen and the game gets new music and sounds (foma: the sounds come from the file, not built into the game). Music: 17 synth tracks (no audio files) for the main menu, campaign map, each main land, the Halloween lands, Glowshroom Valley, Seashroom Shore, the Beach, and a Boss theme while any boss is on the field; sandbox maps pick by ground colour. Sounds (`sfx`): shoot, death, build, wave, win, lose. The game only has the player (synth instruments, ambience like birds/waves/fire); every note is in the file, so editing it changes the sound. With the pack installed, `CLASSIC` switches back to the old music and sounds and `SOUND` on again (without the pack `SOUND` says to drop the file). The choice is in `fireAtWill.soundtrack`, never in progress; on by default once installed (off in Testing, where it is built in). Track choices are mine.
+**Sound Pack (3 Nov 2026, foma; built in since 21 Dec 2026):** new music and sounds, played by a small synth in the game (no audio files). It started as a DLC file (dlc/sound-pack.json); on 21 Dec 2026 foma made it a built-in feature, so every note now lives in `SOUND_PACK` in fire-at-will.html and the DLC file is gone (dropping the old file says it is built in now). It is on by default; Settings → Music style (new / classic) or the codes `CLASSIC` and `SOUND` switch it, saved in `fireAtWill.soundtrack`, never in progress. The Testing app starts on classic.
+
+Music: 19 tracks, one per place: main menu, campaign map, each main land, the Halloween lands, Glowshroom Valley, Seashroom Shore, the Beach, `spiders` (Spider Dens: Dark Forest bonus levels B1–B3 and any map with a Spider Queen lair, the "spider add-on" that foma wanted separate), `docks` (Devil's Docks: any map with a Dock), and a Boss theme while any boss is on the field. Other maps pick by ground colour. Tracks: `bpm`, optional `swing`, `rev`, `dly`, `amb` (birds, gulls, crows, owl, crickets, drips, bubbles, twinkle, fire, wind, waves, skitter, creak) and `layers` `{i,v,p}` where each pattern token is one 16th note (`C4`, `C4+E4` chord, `.` rest, `-` hold, `x`/`o` drum hit). Sounds (`sfx`): shoot, death, build, wave, win, lose, each `[instrument, note, volume, start s, length s]`. Track styles are Claude's picks; foma may ask for per-track changes. A new region needs its own track too.
 
 ---
 
