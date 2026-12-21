@@ -248,7 +248,7 @@
   #sbxWaves .wvHelp{flex-basis:100%;margin:0;}
   #sbxWaves #wvArea{flex:1 1 auto;min-height:220px;}
   #sbxWaves .wvHat{min-width:0;width:100%;} #sbxWaves .wvBlock{margin-left:6px;} #sbxWaves .wvStack{align-items:stretch;}
-  .wvHouse{background:#8a5a2b;} .wvFungi{background:#2c7fc0;}
+  .wvHouse{background:#8a5a2b;} .wvFungi{background:#2c7fc0;} .wvMirage{background:#c98a2e;}
   @media (max-width:1150px){ .sbxMain{flex-direction:column;align-items:stretch;} .sbxCenter{order:1;flex:none;} .sbxSide{order:2;flex:none;width:auto;}
     .sbxWaves{order:3;flex:none;width:auto;height:auto!important;} #sbxWaves #wvArea{max-height:70dvh;} }
   .sbxPanel{background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:10px 12px;
@@ -733,6 +733,7 @@
           <div class="wvBlock wvWait wvPal" data-new="wait">Cooldown</div>
           <div class="wvBlock wvHouse wvPal" data-new="house">House</div>
           <div class="wvBlock wvFungi wvPal" data-new="fungi">FungiHouse</div>
+          <div class="wvBlock wvMirage wvPal" data-new="mirage">Mirage</div>
           <p class="wvHelp">Drag a block into a wave, or tap it to add it to the last wave. Drag a block out of a wave to delete it.</p>
         </div>
         <div id="wvArea"></div>
@@ -2207,6 +2208,12 @@ const ENCY=[
  {type:'scorpion',role:'Desert Stinger',
   skills:['A sand-yellow scorpion with a curled tail: 90 health, a little faster than a grunt.','Poisonous: any of your units that fights it is poisoned for 5 seconds and keeps losing health.','Crawls out of scorpion nests from wave 2.'],
   weak:['Low health: towers by the nest pick them off as they come out.','Keep units away from it, or heal them after.','Splash damage clears a group fast.']},
+ {type:'mummy',role:'Restless Dead',
+  skills:['A body wrapped head to toe in old linen: 125 health.','Slow: it shuffles along slower than a grunt, arms out in front.','Shuffles out of ancient ruins, and rises from the sand when the Pharaoh calls.'],
+  weak:['Slow and soft: any steady damage does it.','Towers by the ruins catch them as they come out.','Splash damage for the crowds the Pharaoh raises.']},
+ {type:'pharaoh',role:'Boss — The Deserts',
+  skills:['2250 health: a dead king of the sands, risen with his ancient staff.','On the last wave his sarcophagus opens and he steps out onto the road.','He raises his staff and 4 to 7 mummies rise from the sand across the roads, never within 3 tiles of your gates.','He strikes the ground with his staff and stones fall on a third of your towers, stunning them for 9 seconds.','At 500 health he roars once and lightning strikes all over the map: it hurts your units and his own army, and stuns your towers.','Any unit that comes within reach of his staff is squashed at once.','If he reaches your base, the battle is lost at once.'],
+  weak:['Slow: Snipers and Cannons have time to wear him down.','Spread your towers so the falling stones never silence a whole road.','Keep splash damage on the roads for the mummies he raises.','Ice Age stops all his attacks.']},
  {type:'grassmer',role:'Boss — The Fields',
   skills:['2600 health and immune to poison.','Sprouts three weakened grunts from its body every few seconds.','Slow but nearly unstoppable in a straight fight.','If it reaches your base, the battle is lost at once.'],
   weak:['Sustained single-target damage: Sniper, Cannon.','Ice Age and Lightning.','Clear its sprouts fast or they overwhelm you.']},
@@ -2462,6 +2469,10 @@ function drawEnemyIcon(cv,type,infected){
   g.beginPath();g.ellipse(0,rad*0.95,rad*0.8,rad*0.3,0,0,Math.PI*2);g.fill();
   if(type==='spiderqueen'){
     g.translate(rad*0.2,-rad*0.2); drawQueenBossShape(g,rad*0.52,col,20,false,0);
+  } else if(type==='pharaoh'){
+    g.translate(-rad*0.1,rad*0.2); drawPharaohShape(g,rad*0.6,col,20,0,{});
+  } else if(type==='mummy'){
+    drawMummyShape(g,rad,col,0);
   } else if(type==='spiderling'){
     drawSpiderShape(g,rad*0.8,col,false,0);
   } else if(type==='magmatitan'){
@@ -2698,6 +2709,7 @@ const ENEMIES={
   bandit:{name:'Bandit',hp:150,speed:1.1,reward:14,r:10,col:'#8a6a45',region:'desert'},
   crab:{name:'Crab',hp:75,speed:1.1,reward:7,r:9,col:'#e0603a',sandDigs:true,region:'beach'},
   scorpion:{name:'Scorpion',hp:90,speed:1.15,reward:9,r:9,col:'#c9973f',poisonHit:300,region:'desert'},
+  mummy:{name:'Mummy',hp:125,speed:0.7,reward:12,r:10,col:'#d6cba8',region:'desert'},
   zombiegrunt:{name:'Zombie Grunt',hp:100,speed:1.0,reward:11,r:10,col:null,bites:true,looksInfected:true,region:'halloween'},
   grassmer:{name:'Grassmer',hp:2600,speed:0.55,reward:90,r:20,col:'#3f7d3a',boss:true,region:'fields'},
   zombiehusk:{name:'Zombie Husk',hp:1500,speed:0.55,reward:100,r:22,col:'#6f7d55',boss:true,region:'halloween'},
@@ -2705,6 +2717,7 @@ const ENEMIES={
   magmatitan:{name:'Magma Titan',hp:1500,speed:0.22,reward:150,r:27,col:'#2f2522',boss:true,region:'halloween'},
   tumormother:{name:'Tumor Mother',hp:3000,speed:0.3,reward:120,r:26,col:'#8a5a80',boss:true,mindless:true,region:'forest'},
   spiderqueen:{name:'Spider Queen',hp:2500,speed:0.32,reward:130,r:26,col:'#2b1f33',boss:true,region:'forest'},
+  pharaoh:{name:'Pharaoh',hp:2250,speed:0.36,reward:140,r:26,col:'#e0b030',boss:true,region:'desert'},
 };
 function W(type,count,gap,at){ return at==null?{type,count,gap:gap||500}:{type,count,gap:gap||500,at}; }   // at: 0.5 = these come in the middle of the wave
 /* Fields campaign — waves are explicit so each level teaches something */
@@ -4814,6 +4827,7 @@ function updateGuards(){
     enemies.forEach(e=>{ if(e.flies||e.down>0)return; const d=Math.hypot(e.x-g.x,e.y-g.y); if(d<fd){fd=d;foe=e;} });   // phoenixes fly over them
     if(foe&&foe.type==='magmatitan'&&!(foe.frozen>0)){ titanEat(foe,g.x,g.y); guards.splice(i,1); continue; }   // a magma titan just eats it
     { const qn=queenUnit(g.x,g.y,8); if(qn){ queenKill(qn,g.x,g.y); guards.splice(i,1); continue; } }   // the Spider Queen kills it at once
+    { const ph=pharaohUnit(g.x,g.y,8); if(ph){ pharaohSquash(ph,g.x,g.y); guards.splice(i,1); continue; } }   // squashed under the Pharaoh's staff
     if(foe&&foe.forks){                            // the farmer's pitchfork kills a soldier at once
       foe.throwFx=14; fxSmoke(g.x,g.y,6,'170,60,50'); guards.splice(i,1); continue; }
     if(foe){
@@ -5800,12 +5814,12 @@ function drawBreeze(){
     ctx.translate(0,-b); drawTumbleweed(ctx,t.rot,0,true); ctx.restore(); });
 }
 /* ---------- The Deserts, second batch: quicksand, oasis, sandstorm totem, scorpion nest, mirage ---------- */
-let quicksands=[], oases=[], totems=[], scorpNests=[], mirages=[], mirageFoes=[], scorpNext=0, mirageCv=null;
+let quicksands=[], oases=[], totems=[], scorpNests=[], mirageFoes=[], scorpNext=0, mirageCv=null;
 const QS_SLOW=0.5, QS_SWALLOW=0.12, QS_WEAK=100, QS_SINK=55;          // half speed; a 12% chance per quicksand tile to swallow an enemy of 100 health or less
 const OASIS_HPS=6, OASIS_BOOST=0.25;                                  // enemies beside an oasis heal 6 a second; towers beside it reload 25% faster
 const STORM_GAP=[1200,2100], STORM_LEN=240, STORM_WARN=90, STORM_R=2.5;  // a 4 second sandstorm every 20-35 seconds of a wave, 2.5 tiles round the totem
 const SCORP_WAVE=2, SCORP_GAP=540, SCORP_POISON=300;
-const MIRAGE_GAP=[600,1080], MIRAGE_LIFE=480, MIRAGE_HITS=5;
+const MIRAGE_LIFE=480, MIRAGE_HITS=5;
 // the 12 tiles around a 2x2 oasis (and the oasis itself)
 const oasisNear=(r,c)=>oases.some(o=>r>=o.row-1&&r<=o.row+2&&c>=o.col-1&&c<=o.col+2);
 function stormAt(x,y){ return totems.some(k=>k.storm>0&&Math.hypot(x-(k.col+0.5)*CELL,y-(k.row+0.5)*CELL)<STORM_R*CELL); }
@@ -5844,17 +5858,8 @@ function updateDesert(){
         for(let i=0;i<n;i++)setTimeout(()=>{ if(gameOver)return; const P=w.routes[Math.floor(Math.random()*w.routes.length)];
           const e=makeEnemy('scorpion'); e.pth=P; e.pos=0; e.x=P[0].x; e.y=P[0].y; enemies.push(e); },i*350); } } }
   scorpNests.forEach(w=>{ if(w.peek>0)w.peek--; });
-  // mirages: during a wave, every 10-18 seconds 2 or 3 faded red bandits shimmer out of the haze and walk to the road;
-  // towers shoot at them like real enemies, but they are only air: 5 hits (or 8 seconds) and they melt away, and they never hurt the base
-  mirages.forEach(m=>{
-    if(m.glow>0)m.glow--;
-    if(!waveActive||gameOver||!m.routes.length)return;
-    if(m.next>0){ m.next--; return; }
-    m.next=MIRAGE_GAP[0]+Math.random()*(MIRAGE_GAP[1]-MIRAGE_GAP[0]); m.glow=60;
-    const n=2+Math.floor(Math.random()*2);
-    for(let i=0;i<n;i++)setTimeout(()=>{ if(gameOver)return; const P=m.routes[Math.floor(Math.random()*m.routes.length)];
-      mirageFoes.push({fake:true,type:'mirage',pth:P,pos:0,x:P[0].x,y:P[0].y,hp:1,maxHp:1,r:10,speed:(0.95+Math.random()*0.25)*diffCfg.speedMul,
-        life:MIRAGE_LIFE,hits:0,flash:0,seed:Math.random()*9}); },i*450); });
+  // mirage fakes (see mirageEvent): towers shoot at them like real enemies, but they are only air:
+  // 5 hits (or 8 seconds) and they melt away, and they never hurt the base
   for(let i=mirageFoes.length-1;i>=0;i--){ const f=mirageFoes[i];
     if(f.flash>0)f.flash--;
     if(--f.life<=0||moveEnemy(f))mirageFoes.splice(i,1); }
@@ -6020,20 +6025,6 @@ function drawScorpionShape(g,rad,col,step){
   g.fillStyle='#111'; g.beginPath(); g.arc(rad*0.56,-rad*0.09,rad*0.05,0,Math.PI*2); g.arc(rad*0.56,rad*0.09,rad*0.05,0,Math.PI*2); g.fill();
   g.restore();
 }
-// a mirage: a patch of shimmering heat haze over the sand, with a false pool of water in it
-function drawMirageTile(m,t){
-  const C=CELL, x=m.col*C+C/2, y=m.row*C+C/2, gl=m.glow>0?m.glow/60:0;
-  ctx.save();
-  const g=ctx.createRadialGradient(x,y,1,x,y,C*0.55); g.addColorStop(0,'rgba(255,242,205,'+(0.6+0.3*gl).toFixed(3)+')'); g.addColorStop(1,'rgba(255,242,205,0)');
-  ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(x,y,C*0.55,C*0.44,0,0,Math.PI*2); ctx.fill();
-  const pulse=0.6+0.25*Math.sin(t*0.05+m.col)+0.3*gl;
-  for(let i=0;i<4;i++){ const yy=y-C*0.08+i*C*0.075, sh=Math.sin(t*0.15+i*1.3)*C*0.06, w=C*(0.33-Math.abs(i-1.5)*0.06);
-    ctx.fillStyle='rgba(130,195,230,'+Math.min(0.9,pulse*(0.35+0.1*i)).toFixed(3)+')'; ctx.beginPath(); ctx.ellipse(x+sh,yy,w,C*0.032,0,0,Math.PI*2); ctx.fill(); }
-  ctx.strokeStyle='rgba(255,250,232,.5)'; ctx.lineWidth=1.2;
-  for(let i=0;i<3;i++){ const ph=((t*0.01+i/3)%1), xx=x+(i-1)*C*0.22, yy=y+C*0.2-ph*C*0.6; ctx.globalAlpha=1-ph;
-    ctx.beginPath(); ctx.moveTo(xx,yy); ctx.bezierCurveTo(xx+3,yy-4,xx-3,yy-8,xx,yy-12); ctx.stroke(); }
-  ctx.globalAlpha=1; ctx.restore();
-}
 // the fake enemies: a faded red bandit drawn in strips that drift apart like heat haze
 function drawMirageFoes(){
   if(!mirageFoes.length)return;
@@ -6044,14 +6035,456 @@ function drawMirageFoes(){
     m.setTransform(1,0,0,1,0,0); m.clearRect(0,0,64,64); m.globalCompositeOperation='source-over';
     m.translate(32,34); m.scale(dir,1); drawBanditShape(m,rad,'#e06a5a',step); m.setTransform(1,0,0,1,0,0);
     m.globalCompositeOperation='source-atop'; m.fillStyle='rgba(235,80,70,.42)'; m.fillRect(0,0,64,64); m.globalCompositeOperation='source-over';
-    const fade=Math.min(1,f.life/24)*(f.flash>0?0.45:1);
+    const fade=Math.min(1,f.life/24)*(f.flash>0?0.45:1)*(f.fadeIn>0?Math.max(0,1-f.fadeIn/40):1);
     ctx.save(); ctx.globalAlpha=(0.62+0.12*Math.sin(frameCount*0.2+f.seed))*fade;
     const bx=f.x-32, by=f.y-34+Math.sin((frameCount+i*10)*0.2)*1.5;
     for(let s=0;s<8;s++){ const sx=Math.sin(frameCount*0.18+s*1.7+f.seed)*1.2; ctx.drawImage(mirageCv,0,s*8,64,8,bx+sx,by+s*8,64,8); }
     ctx.restore(); });
 }
 function drawDesertPieces(t){
-  oases.forEach(o=>drawOasis(o,t)); totems.forEach(k=>drawTotem(k,t)); scorpNests.forEach(k=>drawScorpNest(k,t)); mirages.forEach(k=>drawMirageTile(k,t));
+  oases.forEach(o=>drawOasis(o,t)); totems.forEach(k=>drawTotem(k,t)); scorpNests.forEach(k=>drawScorpNest(k,t)); ancientRuins.forEach(k=>drawAncientRuins(k,t)); sarcophagi.forEach(k=>drawSarcophagus(k,t));
+}
+/* ---------- The Deserts, third batch: mummies, ancient ruins, mirage events, the sarcophagus and the Pharaoh ---------- */
+// Ancient ruins (2x2): during a wave, every 12 seconds 1 or 2 mummies shuffle out of the dark doorway and make for the road.
+// A mirage is an event now, not a block: a Mirage block in the Waves control (or a level's mirageWaves list) makes the whole map
+// shimmer for 8 seconds while fake bandits fade in on the roads (towers waste shots on them, as before).
+// The sarcophagus (2 wide, 3 tall): on the last wave its lid slides open and the Pharaoh (boss, 2250 health) steps out onto the road.
+let ancientRuins=[], ruinNext=0, sarcophagi=[], sarcCalls=[], sarcWave=0, mirageHaze=0, mirageWaveDone=0, mirageCue=0;
+let phRises=[], phStones=[], phBolts=[], phStrikes=[], phFalls=[];
+const RUIN_GAP=720, RUIN_FIRST=[240,480];
+const MIRAGE_HAZE=480, MIRAGE_DEFAULT=4;
+const PHARAOH={open:80,walk:110,summonFirst:420,summonGap:960,summonMin:4,summonMax:7,castFrames:80,
+  slamFirst:780,slamGap:1140,slamFrames:56,stoneFall:44,stun:540,rageHp:500,roarFrames:210,boltN:26,boltDmg:120,boltStun:300,boltR:0.8,
+  gateR:3,squashFrames:24,reach:0.6,fall:240};
+// your gates: every base on the map
+function gatePoints(){ const out=extraBases.slice(); paths.forEach(P=>{ if(P&&P.length)out.push(P[P.length-1]); }); return out; }
+function nearGate(x,y,tiles){ const d=tiles*CELL+CELL/2; return gatePoints().some(b=>Math.abs(b.x-x)<=d&&Math.abs(b.y-y)<=d); }
+// spots every half tile along every visible road, with the road and the stretch of it they are on
+function roadSpots(){
+  const out=[];
+  visibleRoutes().forEach(({P})=>{ for(let k=0;k<P.length-1;k++){ const a=P[k], b=P[k+1]; if(b.jump)continue;
+    const L=Math.hypot(b.x-a.x,b.y-a.y), n=Math.max(1,Math.floor(L/(CELL*0.5)));
+    for(let j=0;j<n;j++){ const f=j/n; out.push({P,i:k,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}); } } });
+  return out;
+}
+function shuffled(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+// spread-out picks: no two closer than `gap` pixels, if the roads allow it
+function spreadPick(spots,n,gap){ const out=[];
+  for(const s of shuffled(spots)){ if(out.length>=n)break; if(out.every(o=>Math.hypot(o.x-s.x,o.y-s.y)>=gap))out.push(s); }
+  for(const s of shuffled(spots)){ if(out.length>=n)break; if(!out.includes(s))out.push(s); }
+  return out; }
+// a mirage: the map shimmers and n fake bandits fade in on the roads, away from your gates
+function mirageEvent(n){
+  const spots=roadSpots().filter(s=>!nearGate(s.x,s.y,2)); if(!spots.length)return;
+  n=Math.max(1,Math.min(12,Math.round(+n||MIRAGE_DEFAULT)));
+  mirageHaze=MIRAGE_HAZE; setMsg('A mirage! Some of those bandits are not really there.');
+  spreadPick(spots,n,CELL*1.5).forEach((s,j)=>{
+    mirageFoes.push({fake:true,type:'mirage',pth:s.P,pos:s.i,x:s.x,y:s.y,hp:1,maxHp:1,r:10,speed:(0.95+Math.random()*0.25)*diffCfg.speedMul,
+      life:MIRAGE_LIFE,hits:0,flash:0,seed:Math.random()*9,fadeIn:40+j*12,held:j*12}); });
+}
+const sarcCenter=s=>({x:(s.col+1)*CELL,y:(s.row+1.5)*CELL});
+function updateDesertBosses(){
+  if(mirageHaze>0)mirageHaze--;
+  mirageFoes.forEach(f=>{ if(f.fadeIn>0)f.fadeIn--; });
+  // a level's mirageWaves: one mirage somewhere in each of those waves
+  { const D=LEVELS[currentLevel]&&LEVELS[currentLevel].def, mw=D&&!D.exactWaves&&D.mirageWaves;
+    if(mw&&waveActive&&wave!==mirageWaveDone&&mw.includes(wave)){ mirageWaveDone=wave; mirageCue=180+Math.floor(Math.random()*540); }
+    if(mirageCue>0&&--mirageCue===0&&waveActive)mirageEvent(MIRAGE_DEFAULT); }
+  enemies.forEach(e=>{ if(e.rise>0)e.rise--; });
+  // ancient ruins: mummies shuffle out of the doorway all through every wave
+  ancientRuins.forEach(k=>{ if(k.glow>0)k.glow--; });
+  if(ancientRuins.length&&waveActive&&!gameOver){
+    if(ruinNext>0)ruinNext--;
+    else { ruinNext=RUIN_GAP; const k=ancientRuins[Math.floor(Math.random()*ancientRuins.length)], n=1+Math.floor(Math.random()*2);
+      k.glow=90; setMsg('Mummies shuffle out of the ancient ruins!');
+      for(let i=0;i<n;i++)phRises.push({ruin:{x:(k.col+1)*CELL+(i-0.5)*8,y:(k.row+2)*CELL-4},wait:20+i*55}); } }
+  // mummies on their way up (out of the ruins, or out of the sand at the Pharaoh's call)
+  for(let i=phRises.length-1;i>=0;i--){ const r=phRises[i]; if(--r.wait>0)continue; phRises.splice(i,1); if(gameOver)continue;
+    if(r.ruin){ const m=spawnDead('mummy',r.ruin.x,r.ruin.y); fxSmoke(m.x,m.y-4,4,'190,165,120',5); continue; }
+    const m=makeEnemy('mummy'); m.pth=r.s.P; m.pos=r.s.i; m.x=r.s.x; m.y=r.s.y; m.waveNo=r.waveNo; m.rise=60; m.held=60; enemies.push(m);
+    fxSmoke(m.x,m.y+6,5,'190,160,105',6);
+    for(let k=0;k<6;k++)sparks.push({x:m.x,y:m.y+6,vx:(Math.random()-0.5)*2.2,vy:-Math.random()*2,life:14,col:k%2?'#d9b97a':'#b8945a'}); }
+  // the sarcophagus: on the last wave the Pharaoh comes out of it (unless the wave already sends him, then he uses it)
+  if(sarcophagi.length&&wave>0&&wave>=totalWaves&&sarcWave!==wave){ sarcWave=wave;
+    const D=LEVELS[currentLevel]&&LEVELS[currentLevel].def, list=(D&&D.waves&&D.waves[wave-1])||[];
+    const sent=list.reduce((a,b)=>a+(b&&b.type==='pharaoh'?(+b.count||1):0),0), n=Math.max(0,sarcophagi.length-sent), wi=waveInfo[wave];
+    for(let i=0;i<n;i++){ sarcCalls.push({wait:150+i*240,waveNo:wave}); if(wi)wi.total++; } }
+  for(let i=sarcCalls.length-1;i>=0;i--){ const c=sarcCalls[i]; if(paused||--c.wait>0)continue; sarcCalls.splice(i,1); if(gameOver)continue;
+    const P=visibleRoutes()[0].P, e=makeEnemy('pharaoh'); e.pth=P; e.pos=0; e.x=P[0].x; e.y=P[0].y; e.waveNo=c.waveNo; enemies.push(e);
+    const wi=waveInfo[c.waveNo]; if(wi)wi.spawned++; }
+  sarcophagi.forEach(s=>{ if(s.open>0&&s.open<PHARAOH.open)s.open++; });
+  // the Pharaoh himself
+  enemies.forEach(e=>{
+    if(e.type!=='pharaoh'||e.hp<=0)return;
+    e.poisoned=0;
+    if(e.squash>0)e.squash--;
+    if(e.summonCd===undefined){
+      e.summonCd=PHARAOH.summonFirst; e.slamCd=PHARAOH.slamFirst; e.cast=0; e.slam=0; e.roar=0; e.raged=false;
+      const s=sarcophagi.find(s=>!s.open);
+      if(s){ const c=sarcCenter(s), r=nearestRoadPoint(c.x,(s.row+3)*CELL);
+        if(r){ s.open=1; e.x=c.x; e.y=c.y+CELL*0.35; e.emerge={f:0,x0:e.x,y0:e.y,x1:r.x,y1:r.y,P:r.P,i:r.i}; e.pth=r.P; e.pos=r.i;
+          shake=Math.max(shake,6); fxSmoke(c.x,c.y,10,'200,175,120',CELL*0.8); } }
+      setMsg(e.emerge?'The sarcophagus opens: the Pharaoh awakens!':'The Pharaoh marches out of the sands!');
+    }
+    if(e.emerge){                                  // stepping out of the sarcophagus and down to the road
+      const M=e.emerge; if(!(e.frozen>0))M.f++; e.held=2;
+      if(M.f>PHARAOH.open){ const f=Math.min(1,(M.f-PHARAOH.open)/PHARAOH.walk), q=f*f*(3-2*f); e.x=M.x0+(M.x1-M.x0)*q; e.y=M.y0+(M.y1-M.y0)*q; }
+      if(M.f>=PHARAOH.open+PHARAOH.walk){ e.pth=M.P; e.pos=M.i; e.x=M.x1; e.y=M.y1; e.emerge=null; e.held=0;
+        fxSmoke(e.x,e.y+e.r*0.5,8,'200,175,120',e.r); fxRing(e.x,e.y,CELL*1.3,'120,230,160',20); shake=Math.max(shake,5); }
+      return;
+    }
+    if(e.frozen>0)return;
+    if(!e.raged&&e.hp<=PHARAOH.rageHp){            // at 500 health: he roars and lightning tears across the whole map
+      e.raged=true; e.roar=PHARAOH.roarFrames; e.cast=0; e.slam=0; shake=Math.max(shake,10); phStorm(e);
+      setMsg('The Pharaoh roars: lightning strikes all across the sands!'); }
+    if(e.roar>0){ e.roar--; e.held=Math.max(e.held||0,2); return; }
+    if(e.cast>0){ e.cast--; e.held=Math.max(e.held||0,2); if(e.cast===Math.round(PHARAOH.castFrames*0.4))phSummon(e); return; }
+    if(e.slam>0){ e.slam--; e.held=Math.max(e.held||0,2); if(e.slam===Math.round(PHARAOH.slamFrames*0.45))phSlam(e); return; }
+    if(--e.summonCd<=0){ e.summonCd=PHARAOH.summonGap; e.cast=PHARAOH.castFrames; setMsg('The Pharaoh raises his ancient staff!'); return; }
+    if(--e.slamCd<=0){ if(towers.length){ e.slamCd=PHARAOH.slamGap; e.slam=PHARAOH.slamFrames; } else e.slamCd=120; }
+  });
+  // stones falling on the towers he picked
+  for(let i=phStones.length-1;i>=0;i--){ const s=phStones[i]; s.f++;
+    if(s.f===s.max){ const t=s.t;
+      if(towers.includes(t)){ t.disabled=Math.max(t.disabled||0,PHARAOH.stun); t.stoned=PHARAOH.stun; }
+      fxSmoke(s.x,s.y,7,'160,140,110',7); shake=Math.max(shake,3);
+      for(let k=0;k<8;k++)sparks.push({x:s.x,y:s.y,vx:(Math.random()-0.5)*3,vy:-Math.random()*2.4,life:14,col:k%2?'#a8916a':'#d6c39a'}); }
+    if(s.f>s.max)phStones.splice(i,1); }
+  towers.forEach(t=>{ if(t.stoned>0)t.stoned--; if(t.zapped>0)t.zapped--; });
+  // the lightning storm
+  for(let i=phStrikes.length-1;i>=0;i--){ const s=phStrikes[i]; if(--s.wait>0)continue; phStrikes.splice(i,1); phBoltAt(s); }
+  phBolts.forEach(b=>b.life--); phBolts=phBolts.filter(b=>b.life>0);
+  phFalls.forEach(f=>{ f.f++;
+    if(f.f===80){ shake=Math.max(shake,8); fxSmoke(f.x-f.dir*f.r*1.25,f.y+f.r*0.8,10,'200,175,120',CELL); setMsg('A sand worm drags the Pharaoh down into the sand!'); }
+    if(f.f>70&&f.f<200&&frameCount%3===0)sparks.push({x:f.x-f.dir*f.r*1.25+(Math.random()-0.5)*CELL*2,y:f.y+f.r*0.8+(Math.random()-0.5)*8,vx:(Math.random()-0.5)*2.4,vy:-1-Math.random()*2,life:16,col:Math.random()<0.5?'#d9b97a':'#b8945a'}); });
+  phFalls=phFalls.filter(f=>f.f<PHARAOH.fall);
+}
+// 1: he raises his staff and 4-7 mummies rise from the sand on the roads, never within 3 tiles of your gates
+function phSummon(e){
+  const spots=roadSpots().filter(s=>!nearGate(s.x,s.y,PHARAOH.gateR)); if(!spots.length)return;
+  const n=PHARAOH.summonMin+Math.floor(Math.random()*(PHARAOH.summonMax-PHARAOH.summonMin+1));
+  spreadPick(spots,n,CELL*1.5).forEach((s,j)=>{ phRises.push({s,waveNo:e.waveNo,wait:12+j*9}); fxRing(s.x,s.y+4,CELL*0.55,'120,230,160',28); });
+  fxRing(e.x,e.y-e.r*2.2,CELL*1.2,'120,230,160',30); setMsg('Mummies rise from the sand!');
+}
+// 2: he strikes the ground and stones fall on a third of your towers, stunning them for 9 seconds
+function phSlam(e){
+  shake=Math.max(shake,8); fxRing(e.x,e.y+e.r,CELL*1.8,'200,170,110',24); fxSmoke(e.x+e.r*0.6,e.y+e.r,6,'190,165,120',8);
+  const pick=shuffled(towers).slice(0,Math.ceil(towers.length/3));
+  pick.forEach((t,j)=>phStones.push({t,x:t.x,y:t.y,f:-j*5,max:PHARAOH.stoneFall,seed:Math.random()*9}));
+  if(pick.length)setMsg('The Pharaoh strikes the ground: stones rain down on your towers!');
+}
+// 3: the storm. Bolts fall on your towers (stunned 5 seconds), your units and his own army (both hurt), and on the open road
+function phStorm(e){
+  const tg=[]; towers.forEach(t=>tg.push(t)); guards.forEach(g=>tg.push(g)); allies.forEach(a=>{ if(!(a.delay>0))tg.push(a); });
+  enemies.forEach(o=>{ if(o!==e&&!o.boss&&o.hp>0)tg.push(o); });
+  const list=shuffled(tg).slice(0,PHARAOH.boltN).map(ref=>({ref,x:ref.x,y:ref.y}));
+  shuffled(roadSpots()).slice(0,Math.max(0,12-list.length)).forEach(s=>list.push({x:s.x,y:s.y}));
+  shuffled(list).forEach((s,k)=>{ s.wait=24+k*6+Math.floor(Math.random()*4); phStrikes.push(s); });
+}
+function phBoltAt(s){
+  const x=s.ref&&s.ref.hp!==0?s.ref.x:s.x, y=s.ref&&s.ref.hp!==0?s.ref.y:s.y, R=CELL*PHARAOH.boltR;
+  phBolts.push({x,y,life:16,seed:Math.random()*99});
+  towers.forEach(t=>{ if(Math.hypot(t.x-x,t.y-y)<R){ t.disabled=Math.max(t.disabled||0,PHARAOH.boltStun); t.zapped=PHARAOH.boltStun; } });
+  guards.concat(allies).forEach(u=>{ if(!(u.launch>0)&&!(u.delay>0)&&Math.hypot(u.x-x,u.y-y)<R)u.hp-=PHARAOH.boltDmg; });
+  enemies.forEach(o=>{ if(!o.boss&&o.hp>0&&Math.hypot(o.x-x,o.y-y)<R)hurt(o,PHARAOH.boltDmg,'area'); });
+  fxRing(x,y,R,'170,220,255',14); fxSmoke(x,y,3,'60,60,70',5); shake=Math.max(shake,3);
+  for(let k=0;k<6;k++)sparks.push({x,y,vx:(Math.random()-0.5)*3,vy:-Math.random()*2.6,life:12,col:k%2?'#bfe6ff':'#ffffff'});
+}
+// 4: any unit that comes within reach of his staff is squashed at once
+function pharaohUnit(x,y,r){
+  return enemies.find(e=>e.type==='pharaoh'&&e.hp>0&&!e.emerge&&!(e.frozen>0)&&Math.hypot(e.x-x,e.y-y)<e.r+CELL*PHARAOH.reach+(r||8));
+}
+function pharaohSquash(e,x,y){
+  e.squash=PHARAOH.squashFrames; e.held=Math.max(e.held||0,10); shake=Math.max(shake,4);
+  fxRing(x,y,CELL*0.7,'220,190,120',14); fxSmoke(x,y,5,'190,165,120',6);
+  for(let q=0;q<8;q++)sparks.push({x,y,vx:(Math.random()-0.5)*2.8,vy:-Math.random()*2,life:14,col:q%2?'#e0b030':'#c9b993'});
+  setMsg('The Pharaoh squashes one of your units with his staff!');
+}
+// when he dies he topples over, and a sand worm comes up under him and drags him down
+function pharaohDown(e){
+  const P=e.pth||path, nx=P[Math.min(P.length-1,Math.floor(e.pos)+1)];
+  phFalls.push({x:e.x,y:e.y,r:e.r,col:e.col,dir:nx&&nx.x<e.x?-1:1,f:0});
+  phRises=phRises.filter(r=>r.ruin); phStrikes=[];
+  fxRing(e.x,e.y,CELL*1.6,'120,230,160',26); shake=Math.max(shake,8);
+  setMsg('The Pharaoh falls!');
+}
+/* drawing */
+// the Pharaoh, facing +x: a tall withered king in linen wraps, a gold death mask and a striped nemes, a crimson cloak,
+// and his ancient staff topped with a sun disc and a green gem. pose: cast/slam/roar/squash run 0..1 while they play
+function drawPharaohShape(g,rad,col,t,step,pose){
+  pose=pose||{}; const u=rad, ink='#1d1a14';
+  const cast=pose.cast||0, roar=pose.roar||0;
+  let lift=0, ang=0;                                // how high the staff is held, and how far it leans forward
+  if(cast){ lift=Math.sin(Math.min(1,cast*1.6)*Math.PI/2); }
+  if(pose.slam){ const p=pose.slam; if(p<0.45){ lift=p/0.45; ang=-0.3*lift; } else if(p<0.56){ const q=(p-0.45)/0.11; lift=1-1.15*q; ang=-0.3+0.75*q; } else { lift=-0.15*(1-(p-0.56)/0.44); ang=0.45*(1-(p-0.56)/0.44); } }
+  if(pose.squash){ const q=pose.squash; ang=Math.sin(q*Math.PI)*1.1; lift=-0.1; }
+  if(roar){ lift=Math.max(lift,Math.min(1,roar*4)); }
+  g.save(); g.lineJoin='round'; g.lineCap='round'; g.strokeStyle=ink; g.lineWidth=2;
+  // crimson cloak hanging behind
+  g.fillStyle='#5a1b22';
+  g.beginPath(); g.moveTo(-u*0.2,-u*0.95); g.quadraticCurveTo(-u*0.75,-u*0.2+Math.sin(t*0.05)*u*0.04,-u*0.62-step*0.25,u*1.0); g.lineTo(u*0.1,u*0.9); g.lineTo(u*0.12,-u*0.9); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(-u*0.3,-u*0.8); g.quadraticCurveTo(-u*0.55,-u*0.1,-u*0.48,u*0.85); g.lineTo(-u*0.38,u*0.85); g.quadraticCurveTo(-u*0.42,-u*0.1,-u*0.22,-u*0.8); g.fill();
+  // wrapped legs
+  const leg=(x,sw)=>{ g.fillStyle='#c9b993'; g.beginPath(); g.roundRect(x-u*0.11+sw,u*0.5,u*0.22,u*0.66,3); g.fill(); g.stroke();
+    g.strokeStyle='rgba(110,90,60,.6)'; g.lineWidth=1; for(let k=0;k<4;k++){ const y=u*(0.6+k*0.14); g.beginPath(); g.moveTo(x-u*0.1+sw,y); g.lineTo(x+u*0.1+sw,y+u*0.06); g.stroke(); }
+    g.strokeStyle=ink; g.lineWidth=2; g.fillStyle='#e0b030'; g.beginPath(); g.ellipse(x+u*0.05+sw,u*1.17,u*0.17,u*0.07,0,0,Math.PI*2); g.fill(); g.stroke(); };
+  leg(-u*0.16,-step*0.35); leg(u*0.14,step*0.35);
+  // the back arm
+  g.fillStyle='#b9a57c'; g.beginPath(); g.moveTo(-u*0.3,-u*0.85); g.quadraticCurveTo(-u*0.48,-u*0.4,-u*0.4+(roar?-u*0.4:0),-u*0.05-(roar?u*0.5:0)); g.lineTo(-u*0.26+(roar?-u*0.4:0),-u*0.08-(roar?u*0.5:0)); g.quadraticCurveTo(-u*0.3,-u*0.45,-u*0.16,-u*0.82); g.closePath(); g.fill(); g.stroke();
+  // gaunt wrapped torso
+  g.fillStyle='#bfae86'; g.beginPath(); g.moveTo(-u*0.32,-u*0.92); g.lineTo(u*0.32,-u*0.92); g.lineTo(u*0.22,u*0.1); g.lineTo(-u*0.22,u*0.1); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle='rgba(110,90,60,.55)'; g.lineWidth=1.1;
+  for(let k=0;k<5;k++){ const y=-u*0.6+k*u*0.15; g.beginPath(); g.moveTo(-u*0.27+k*u*0.01,y); g.lineTo(u*0.26-k*u*0.01,y+u*0.09); g.stroke(); }
+  g.strokeStyle=ink; g.lineWidth=2;
+  // pleated white kilt with a gold belt and apron
+  g.fillStyle='#efe6cf'; g.beginPath(); g.moveTo(-u*0.3,u*0.06); g.lineTo(u*0.3,u*0.06); g.lineTo(u*0.42,u*0.6); g.lineTo(-u*0.42,u*0.6); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle='rgba(140,120,80,.5)'; g.lineWidth=1; for(let k=-3;k<=3;k++){ g.beginPath(); g.moveTo(k*u*0.08,u*0.12); g.lineTo(k*u*0.12,u*0.58); g.stroke(); }
+  g.strokeStyle=ink; g.lineWidth=2;
+  g.fillStyle='#e0b030'; g.beginPath(); g.moveTo(-u*0.1,u*0.1); g.lineTo(u*0.1,u*0.1); g.lineTo(u*0.06,u*0.55); g.lineTo(-u*0.06,u*0.55); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='#2d4fa0'; g.fillRect(-u*0.045,u*0.2,u*0.09,u*0.06); g.fillRect(-u*0.04,u*0.34,u*0.08,u*0.06);
+  g.fillStyle='#e0b030'; g.beginPath(); g.rect(-u*0.32,u*0.02,u*0.64,u*0.1); g.fill(); g.stroke();
+  // broad collar of gold, lapis and turquoise
+  [['#e0b030',0.36],['#2d4fa0',0.29],['#3fb8a8',0.23],['#e0b030',0.17]].forEach(([c,r])=>{ g.fillStyle=c; g.beginPath(); g.ellipse(0,-u*0.92,u*r*1.25,u*r,0,0,Math.PI); g.fill(); });
+  g.beginPath(); g.ellipse(0,-u*0.92,u*0.45,u*0.36,0,0,Math.PI); g.stroke();
+  // head: nemes headdress with blue and gold stripes, a gold death mask, the cobra on the brow and the braided beard
+  g.save(); g.translate(u*0.04,-u*1.22); if(roar)g.rotate(-0.25*Math.min(1,roar*5));
+  const nemes=()=>{ g.beginPath(); g.moveTo(-u*0.44,u*0.34); g.lineTo(-u*0.38,-u*0.08); g.quadraticCurveTo(-u*0.34,-u*0.42,0,-u*0.44); g.quadraticCurveTo(u*0.34,-u*0.42,u*0.38,-u*0.08); g.lineTo(u*0.44,u*0.34); g.lineTo(u*0.24,u*0.36); g.lineTo(u*0.2,-u*0.02); g.lineTo(-u*0.2,-u*0.02); g.lineTo(-u*0.24,u*0.36); g.closePath(); };
+  g.fillStyle='#e0b030'; nemes(); g.fill();
+  g.save(); nemes(); g.clip(); g.fillStyle='#2d4fa0'; for(let k=0;k<8;k++)g.fillRect(-u*0.5,-u*0.44+k*u*0.11,u,u*0.05); g.restore();
+  nemes(); g.stroke();
+  g.fillStyle='#2d4fa0'; g.beginPath(); g.roundRect(-u*0.05,u*0.2,u*0.11,u*0.28,2); g.fill(); g.stroke();   // braided beard
+  g.fillStyle='#e0b030'; g.fillRect(-u*0.04,u*0.27,u*0.09,u*0.03); g.fillRect(-u*0.04,u*0.37,u*0.09,u*0.03);
+  const fg=g.createLinearGradient(-u*0.2,0,u*0.2,0); fg.addColorStop(0,'#c8901e'); fg.addColorStop(0.5,'#f4cf5a'); fg.addColorStop(1,'#b98418');
+  g.fillStyle=fg; g.beginPath(); g.moveTo(-u*0.2,-u*0.05); g.lineTo(u*0.2,-u*0.05); g.quadraticCurveTo(u*0.22,u*0.2,0,u*0.27); g.quadraticCurveTo(-u*0.22,u*0.2,-u*0.2,-u*0.05); g.closePath(); g.fill(); g.stroke();
+  const glow=0.6+0.4*Math.sin(t*0.09)+(cast||roar?0.5:0);
+  [[-0.085,0.06],[0.1,0.06]].forEach(([ex,ey])=>{ g.fillStyle='#14100a'; g.beginPath(); g.ellipse(u*ex,u*ey,u*0.06,u*0.035,0,0,Math.PI*2); g.fill();
+    g.fillStyle='rgba(120,255,170,'+(0.28*glow).toFixed(3)+')'; g.beginPath(); g.arc(u*ex,u*ey,u*0.09,0,Math.PI*2); g.fill();
+    g.fillStyle='#8dffb8'; g.beginPath(); g.arc(u*ex,u*ey,u*0.028,0,Math.PI*2); g.fill(); });
+  g.strokeStyle='#5a3a10'; g.lineWidth=1.2;
+  if(roar){ g.fillStyle='#14100a'; g.beginPath(); g.ellipse(u*0.01,u*0.17,u*0.07,u*0.05*Math.min(1,roar*5),0,0,Math.PI*2); g.fill(); }
+  else { g.beginPath(); g.moveTo(-u*0.06,u*0.17); g.lineTo(u*0.08,u*0.17); g.stroke(); }
+  g.strokeStyle=ink; g.lineWidth=1.6;
+  g.fillStyle='#e0b030'; g.beginPath(); g.moveTo(0,-u*0.3); g.quadraticCurveTo(u*0.1,-u*0.42,u*0.02,-u*0.54); g.quadraticCurveTo(-u*0.08,-u*0.44,0,-u*0.3); g.fill(); g.stroke();   // the cobra
+  g.fillStyle='#c4282a'; g.beginPath(); g.arc(u*0.01,-u*0.4,u*0.03,0,Math.PI*2); g.fill();
+  g.restore(); g.strokeStyle=ink; g.lineWidth=2;
+  // the staff, in the front hand
+  const hx=u*0.6, hy=-u*0.35-lift*u*1.15;
+  g.save(); g.translate(hx,hy); g.rotate(ang);
+  g.fillStyle='#2a1d14'; g.beginPath(); g.roundRect(-u*0.045,-u*1.7,u*0.09,u*1.7+u*1.5,2); g.fill(); g.stroke();
+  g.fillStyle='#e0b030'; [-1.45,-0.9,0.4,1.0].forEach(y=>{ g.beginPath(); g.rect(-u*0.065,u*y,u*0.13,u*0.07); g.fill(); g.stroke(); });
+  const gy=-u*1.85, gem=0.55+0.25*Math.sin(t*0.12)+(cast?0.6*Math.sin(Math.min(1,cast*1.6)*Math.PI/2):0)+(roar?0.6:0);
+  const gl=g.createRadialGradient(0,gy,1,0,gy,u*0.55); gl.addColorStop(0,'rgba(140,255,180,'+Math.min(0.85,0.35*gem).toFixed(3)+')'); gl.addColorStop(1,'rgba(90,230,150,0)');
+  g.fillStyle=gl; g.beginPath(); g.arc(0,gy,u*0.55,0,Math.PI*2); g.fill();
+  g.fillStyle='#e0b030'; g.beginPath(); g.moveTo(-u*0.06,gy+u*0.2); g.quadraticCurveTo(-u*0.34,gy+u*0.1,-u*0.28,gy-u*0.18); g.quadraticCurveTo(-u*0.2,gy+u*0.02,-u*0.12,gy+u*0.04);
+  g.lineTo(u*0.12,gy+u*0.04); g.quadraticCurveTo(u*0.2,gy+u*0.02,u*0.28,gy-u*0.18); g.quadraticCurveTo(u*0.34,gy+u*0.1,u*0.06,gy+u*0.2); g.closePath(); g.fill(); g.stroke();   // two curled horns
+  g.beginPath(); g.arc(0,gy,u*0.15,0,Math.PI*2); g.fill(); g.stroke();                                                    // the sun disc
+  g.fillStyle='#3fe08a'; g.beginPath(); g.arc(0,gy,u*0.08,0,Math.PI*2); g.fill();
+  g.fillStyle='rgba(255,255,255,.7)'; g.beginPath(); g.arc(-u*0.025,gy-u*0.03,u*0.025,0,Math.PI*2); g.fill();
+  if(roar&&Math.floor(t/3)%2){ g.strokeStyle='rgba(190,230,255,.9)'; g.lineWidth=1.4; g.beginPath(); let px=0, py=gy;   // crackling with lightning
+    for(let k=0;k<5;k++){ px+=(Math.random()-0.5)*u*0.5; py-=u*0.16; g.lineTo(px,py); } g.stroke(); g.strokeStyle=ink; g.lineWidth=2; }
+  g.restore();
+  // the front arm holding it
+  g.fillStyle='#b9a57c'; g.beginPath(); g.moveTo(u*0.22,-u*0.86); g.quadraticCurveTo(u*0.5,-u*0.6-lift*u*0.5,hx-u*0.04,hy+u*0.04); g.lineTo(hx+u*0.02,hy-u*0.1); g.quadraticCurveTo(u*0.42,-u*0.75-lift*u*0.5,u*0.3,-u*0.92); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='#e0b030'; g.beginPath(); g.ellipse(hx-u*0.08,hy+u*0.02,u*0.07,u*0.05,0.6,0,Math.PI*2); g.fill(); g.stroke();
+  g.fillStyle='#a8946a'; g.beginPath(); g.arc(hx,hy,u*0.08,0,Math.PI*2); g.fill(); g.stroke();
+  g.restore();
+}
+// a mummy, facing +x: linen bandages head to toe, arms stretched out in front, a loose strip trailing, two amber eyes in the gap
+function drawMummyShape(g,rad,col,step){
+  g.save(); g.lineJoin='round'; g.lineCap='round'; g.strokeStyle='#22261c'; g.lineWidth=2;
+  const band='rgba(120,100,70,.55)';
+  g.fillStyle='#c9bd98'; g.fillRect(-4.6,rad*0.75,4.2,rad*0.45+step*0.4); g.strokeRect(-4.6,rad*0.75,4.2,rad*0.45+step*0.4);
+  g.fillRect(0.4,rad*0.75,4.2,rad*0.45-step*0.4); g.strokeRect(0.4,rad*0.75,4.2,rad*0.45-step*0.4);
+  g.strokeStyle='rgba(225,215,185,.9)'; g.lineWidth=1.6;            // a loose strip trailing behind
+  g.beginPath(); g.moveTo(-rad*0.45,-rad*0.2); g.quadraticCurveTo(-rad*1.0,rad*0.0+step*0.4,-rad*1.25,rad*0.35-step*0.3); g.stroke();
+  g.strokeStyle='#22261c'; g.lineWidth=2;
+  g.fillStyle='#c9bd98'; g.beginPath(); g.ellipse(rad*0.68,-rad*0.36+step*0.25,rad*0.58,rad*0.13,0,0,Math.PI*2); g.fill(); g.stroke();   // the back arm
+  g.fillStyle=col; g.beginPath(); g.roundRect(-rad*0.55,-rad*0.55,rad*1.1,rad*1.45,rad*0.3); g.fill(); g.stroke();
+  g.strokeStyle=band; g.lineWidth=1.1;
+  for(let k=0;k<5;k++){ const y=-rad*0.38+k*rad*0.27; g.beginPath(); g.moveTo(-rad*0.5,y+rad*0.08); g.lineTo(rad*0.5,y-rad*0.06); g.stroke(); }
+  g.strokeStyle='#22261c'; g.lineWidth=2;
+  g.fillStyle=col; g.beginPath(); g.arc(rad*0.05,-rad*0.98,rad*0.47,0,Math.PI*2); g.fill(); g.stroke();
+  g.strokeStyle=band; g.lineWidth=1.1;
+  [-1.25,-0.75].forEach(y=>{ g.beginPath(); g.moveTo(-rad*0.38,rad*y); g.lineTo(rad*0.45,rad*(y+0.05)); g.stroke(); });
+  g.fillStyle='#1d140b'; g.beginPath(); g.roundRect(-rad*0.18,-rad*1.08,rad*0.62,rad*0.2,2); g.fill();
+  g.fillStyle='#ffcf4a'; g.beginPath(); g.arc(rad*0.05,-rad*0.98,1.3,0,Math.PI*2); g.arc(rad*0.3,-rad*0.98,1.3,0,Math.PI*2); g.fill();
+  g.strokeStyle='#22261c'; g.lineWidth=2;
+  g.fillStyle=col; g.beginPath(); g.ellipse(rad*0.72,-rad*0.16-step*0.25,rad*0.58,rad*0.14,0,0,Math.PI*2); g.fill(); g.stroke();      // the front arm, reaching
+  g.beginPath(); g.arc(rad*1.3,-rad*0.16-step*0.25,rad*0.13,0,Math.PI*2); g.fill(); g.stroke();
+  g.strokeStyle=band; g.lineWidth=1; g.beginPath(); g.moveTo(rad*0.4,-rad*0.32); g.lineTo(rad*0.5,-rad*0.05); g.moveTo(rad*0.8,-rad*0.32); g.lineTo(rad*0.9,-rad*0.05); g.stroke();
+  g.restore();
+}
+// ancient ruins (2x2): a half-buried temple front between a papyrus column and a broken one, its doorway black; it glows when mummies come out
+function drawAncientRuins(k,t){
+  const C=CELL; ctx.save(); ctx.translate(k.col*C,k.row*C); ctx.lineJoin='round'; ctx.strokeStyle='#3a2a16'; ctx.lineWidth=2;
+  ctx.fillStyle='rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(C,C*1.86,C*0.98,C*0.18,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#d7b878'; ctx.beginPath(); ctx.ellipse(C,C*1.78,C*0.96,C*0.2,0,0,Math.PI*2); ctx.fill();
+  // the wall, with block lines and a few carved signs
+  const wx=C*0.34, wy=C*0.6, ww=C*1.32, wh=C*1.1;
+  ctx.fillStyle='#c9a46a'; ctx.beginPath(); ctx.moveTo(wx,wy+wh); ctx.lineTo(wx,wy+C*0.12); ctx.lineTo(wx+C*0.3,wy); ctx.lineTo(wx+ww-C*0.18,wy+C*0.04); ctx.lineTo(wx+ww,wy+C*0.2); ctx.lineTo(wx+ww,wy+wh); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(90,64,30,.45)'; ctx.lineWidth=1;
+  for(let r=1;r<5;r++){ const y=wy+r*wh/5; ctx.beginPath(); ctx.moveTo(wx+1,y); ctx.lineTo(wx+ww-1,y); ctx.stroke();
+    for(let x=wx+((r*13)%22)+8;x<wx+ww-4;x+=24){ ctx.beginPath(); ctx.moveTo(x,y-wh/5+1); ctx.lineTo(x,y-1); ctx.stroke(); } }
+  ctx.fillStyle='rgba(70,48,20,.6)';
+  [[0.5,0.85],[1.5,0.82],[0.5,1.25],[1.52,1.2]].forEach(([x,y],i)=>{ const px=C*x, py=C*y;
+    if(i%2){ ctx.beginPath(); ctx.arc(px,py,C*0.05,0,Math.PI*2); ctx.fill(); ctx.fillRect(px-1,py+C*0.05,2,C*0.12); }
+    else { ctx.fillRect(px-C*0.06,py-C*0.07,C*0.03,C*0.16); ctx.beginPath(); ctx.moveTo(px,py-C*0.07); ctx.lineTo(px+C*0.07,py); ctx.lineTo(px,py+C*0.02); ctx.fill(); } });
+  ctx.strokeStyle='#3a2a16'; ctx.lineWidth=2;
+  // the doorway, under a lintel with a winged sun
+  const dx=C*0.74, dy=C*0.98, dw=C*0.52, dh=C*0.74;
+  ctx.fillStyle='#1d140b'; ctx.fillRect(dx,dy,dw,dh); ctx.strokeRect(dx,dy,dw,dh);
+  const gl=k.glow>0?Math.min(1,k.glow/40):0;
+  if(gl){ const g=ctx.createRadialGradient(C,dy+dh,1,C,dy+dh*0.6,C*0.5); g.addColorStop(0,'rgba(255,200,90,'+(0.75*gl).toFixed(3)+')'); g.addColorStop(1,'rgba(255,170,60,0)');
+    ctx.fillStyle=g; ctx.fillRect(dx,dy,dw,dh); }
+  ctx.strokeStyle='rgba(225,215,185,.85)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(dx+dw*0.8,dy+2); ctx.quadraticCurveTo(dx+dw*0.9+Math.sin(t*0.05)*2,dy+dh*0.4,dx+dw*0.75,dy+dh*0.7); ctx.stroke();
+  ctx.strokeStyle='#3a2a16'; ctx.lineWidth=2;
+  ctx.fillStyle='#b8925a'; ctx.fillRect(dx-C*0.1,dy-C*0.14,dw+C*0.2,C*0.14); ctx.strokeRect(dx-C*0.1,dy-C*0.14,dw+C*0.2,C*0.14);
+  ctx.fillStyle='#c4282a'; ctx.beginPath(); ctx.arc(C,dy-C*0.07,C*0.045,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#2d4fa0'; [-1,1].forEach(s=>{ ctx.beginPath(); ctx.moveTo(C+s*C*0.05,dy-C*0.1); ctx.lineTo(C+s*C*0.24,dy-C*0.08); ctx.lineTo(C+s*C*0.05,dy-C*0.04); ctx.closePath(); ctx.fill(); });
+  // steps half lost in the sand
+  ctx.fillStyle='#bf9a5e'; ctx.fillRect(dx-C*0.12,dy+dh,dw+C*0.24,C*0.08); ctx.strokeRect(dx-C*0.12,dy+dh,dw+C*0.24,C*0.08);
+  // a papyrus column on the left, a broken one on the right with its fallen drum
+  const column=(x,top)=>{ ctx.fillStyle='#d6b67a'; ctx.fillRect(x-C*0.12,top,C*0.24,C*1.72-top); ctx.strokeRect(x-C*0.12,top,C*0.24,C*1.72-top);
+    ctx.strokeStyle='rgba(90,64,30,.45)'; ctx.lineWidth=1; [-0.05,0.05].forEach(o=>{ ctx.beginPath(); ctx.moveTo(x+C*o,top+3); ctx.lineTo(x+C*o,C*1.7); ctx.stroke(); }); ctx.strokeStyle='#3a2a16'; ctx.lineWidth=2;
+    ctx.fillStyle='#3fb8a8'; ctx.fillRect(x-C*0.12,C*1.45,C*0.24,C*0.05); };
+  column(C*0.24,C*0.28);
+  ctx.fillStyle='#d6b67a'; ctx.beginPath(); ctx.moveTo(C*0.08,C*0.28); ctx.quadraticCurveTo(C*0.24,C*0.1,C*0.4,C*0.28); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#c9a46a'; ctx.fillRect(C*0.06,C*0.12,C*0.36,C*0.08); ctx.strokeRect(C*0.06,C*0.12,C*0.36,C*0.08);
+  column(C*1.78,C*0.82);
+  ctx.fillStyle='#c9a46a'; ctx.beginPath(); ctx.moveTo(C*1.66,C*0.82); ctx.lineTo(C*1.72,C*0.74); ctx.lineTo(C*1.8,C*0.8); ctx.lineTo(C*1.86,C*0.72); ctx.lineTo(C*1.9,C*0.82); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#d6b67a'; ctx.beginPath(); ctx.ellipse(C*1.62,C*1.78,C*0.2,C*0.1,0.15,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#c9a46a'; ctx.beginPath(); ctx.ellipse(C*1.79,C*1.8,C*0.06,C*0.1,0.15,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  // sand drifted against the foot of it all
+  ctx.fillStyle='#ddc088'; ctx.beginPath(); ctx.moveTo(C*0.05,C*1.86); ctx.quadraticCurveTo(C*0.3,C*1.6,C*0.62,C*1.74); ctx.quadraticCurveTo(C*0.5,C*1.86,C*0.05,C*1.86); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(C*1.95,C*1.86); ctx.quadraticCurveTo(C*1.6,C*1.66,C*1.36,C*1.76); ctx.quadraticCurveTo(C*1.5,C*1.88,C*1.95,C*1.86); ctx.fill();
+  if(gl)for(let i=0;i<3;i++){ const ph=((t*0.02+i/3)%1); ctx.fillStyle='rgba(220,200,150,'+(0.5*gl*(1-ph)).toFixed(3)+')'; ctx.beginPath(); ctx.arc(C+(i-1)*C*0.18,dy+dh-ph*C*0.5,C*(0.08+ph*0.1),0,Math.PI*2); ctx.fill(); }
+  ctx.restore();
+}
+// the sarcophagus (2 wide, 3 tall): a gold coffin in a king's likeness standing on a stone plinth; its lid slides aside when he wakes
+function coffinPath(g,C){
+  const R=[[0.36,0.3],[0.46,0.62],[0.6,0.98],[0.56,1.4],[0.42,2.45],[0.3,2.66]];
+  g.beginPath(); g.moveTo(C,C*0.16);
+  g.bezierCurveTo(C+C*0.3,C*0.16,C+C*0.42,C*0.22,C+C*R[0][0],C*R[0][1]);
+  R.slice(1).forEach(([x,y])=>g.lineTo(C+C*x,C*y));
+  g.quadraticCurveTo(C+C*0.2,C*2.74,C,C*2.74); g.quadraticCurveTo(C-C*0.2,C*2.74,C-C*0.3,C*2.66);
+  R.slice().reverse().slice(1).forEach(([x,y])=>g.lineTo(C-C*x,C*y)); g.lineTo(C-C*R[0][0],C*R[0][1]);
+  g.bezierCurveTo(C-C*0.42,C*0.22,C-C*0.3,C*0.16,C,C*0.16); g.closePath();
+}
+function drawCoffinLid(g,C,t,eyes){
+  const ink='#2a1d0c';
+  g.strokeStyle=ink; g.lineWidth=2;
+  const gg=g.createLinearGradient(C*0.4,0,C*1.6,0); gg.addColorStop(0,'#b07c18'); gg.addColorStop(0.45,'#f0c650'); gg.addColorStop(1,'#a8740f');
+  g.fillStyle=gg; coffinPath(g,C); g.fill();
+  g.save(); coffinPath(g,C); g.clip();
+  g.fillStyle='#2d4fa0'; for(let k=0;k<6;k++){ g.fillRect(C*0.3,C*(0.36+k*0.1),C*0.3,C*0.045); g.fillRect(C*1.4,C*(0.36+k*0.1),C*0.3,C*0.045); }   // nemes stripes either side of the face
+  [['#e0b030',0.52],['#2d4fa0',0.44],['#3fb8a8',0.37],['#c4282a',0.31],['#e0b030',0.25]].forEach(([c,r])=>{ g.fillStyle=c; g.beginPath(); g.ellipse(C,C*0.98,C*r*1.12,C*r*0.85,0,0,Math.PI); g.fill(); });   // the collar
+  g.fillStyle='rgba(60,30,5,.55)'; for(let k=0;k<7;k++){ const y=C*(1.62+k*0.13); g.fillRect(C*0.92,y,C*0.16,C*0.05); if(k%2)g.fillRect(C*0.94,y+C*0.06,C*0.05,C*0.04); }   // a column of hieroglyphs
+  g.fillStyle='#2d4fa0'; g.fillRect(C*0.62,C*2.2,C*0.76,C*0.06); g.fillRect(C*0.66,C*2.38,C*0.68,C*0.06);
+  g.restore();
+  coffinPath(g,C); g.stroke();
+  // the face
+  g.fillStyle='#f4cf5a'; g.beginPath(); g.ellipse(C,C*0.5,C*0.2,C*0.25,0,0,Math.PI*2); g.fill(); g.stroke();
+  const gl=eyes*(0.6+0.4*Math.sin(t*0.1));
+  [-1,1].forEach(s=>{ g.fillStyle='#14100a'; g.beginPath(); g.ellipse(C+s*C*0.08,C*0.46,C*0.055,C*0.03,0,0,Math.PI*2); g.fill();
+    g.strokeStyle='#14100a'; g.lineWidth=1.4; g.beginPath(); g.moveTo(C+s*C*0.13,C*0.46); g.lineTo(C+s*C*0.18,C*0.5); g.stroke();
+    if(gl>0){ g.fillStyle='rgba(120,255,170,'+(0.4*gl).toFixed(3)+')'; g.beginPath(); g.arc(C+s*C*0.08,C*0.46,C*0.08,0,Math.PI*2); g.fill();
+      g.fillStyle='#8dffb8'; g.beginPath(); g.arc(C+s*C*0.08,C*0.46,C*0.022,0,Math.PI*2); g.fill(); } });
+  g.strokeStyle=ink; g.lineWidth=2;
+  g.fillStyle='#2d4fa0'; g.beginPath(); g.roundRect(C*0.95,C*0.72,C*0.1,C*0.18,2); g.fill(); g.stroke();   // beard
+  g.fillStyle='#e0b030'; g.beginPath(); g.moveTo(C,C*0.24); g.quadraticCurveTo(C+C*0.07,C*0.17,C,C*0.1); g.quadraticCurveTo(C-C*0.07,C*0.17,C,C*0.24); g.fill(); g.stroke();   // cobra on the brow
+  // arms crossed over the chest, holding the crook and the flail
+  g.fillStyle='#c48a1c'; [-1,1].forEach(s=>{ g.beginPath(); g.moveTo(C+s*C*0.42,C*1.1); g.quadraticCurveTo(C+s*C*0.1,C*1.42,C-s*C*0.22,C*1.3); g.lineTo(C-s*C*0.2,C*1.4); g.quadraticCurveTo(C+s*C*0.1,C*1.55,C+s*C*0.44,C*1.24); g.closePath(); g.fill(); g.stroke(); });
+  g.strokeStyle='#2d4fa0'; g.lineWidth=C*0.06; g.beginPath(); g.moveTo(C-C*0.28,C*1.62); g.lineTo(C+C*0.12,C*1.0); g.quadraticCurveTo(C+C*0.2,C*0.88,C+C*0.28,C*0.98); g.stroke();   // crook
+  g.beginPath(); g.moveTo(C+C*0.28,C*1.62); g.lineTo(C-C*0.12,C*1.02); g.stroke();                                                                          // flail
+  g.strokeStyle='#e0b030'; g.lineWidth=2; [-0.2,-0.14,-0.08].forEach(o=>{ g.beginPath(); g.moveTo(C-C*0.12,C*1.02); g.lineTo(C+C*o-C*0.1,C*0.86); g.stroke(); });
+  g.strokeStyle=ink; g.lineWidth=2;
+}
+function drawSarcophagus(s,t){
+  const C=CELL, p=s.open>0?Math.min(1,s.open/PHARAOH.open):0, q=p*p*(3-2*p);
+  ctx.save(); ctx.translate(s.col*C,s.row*C); ctx.lineJoin='round';
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(C,C*2.92,C*0.95,C*0.14,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#3a2a16'; ctx.lineWidth=2;
+  ctx.fillStyle='#a8875a'; ctx.fillRect(C*0.18,C*2.62,C*1.64,C*0.3); ctx.strokeRect(C*0.18,C*2.62,C*1.64,C*0.3);   // the plinth
+  ctx.fillStyle='#bf9a66'; ctx.fillRect(C*0.18,C*2.62,C*1.64,C*0.07);
+  ctx.fillStyle='rgba(60,40,20,.45)'; for(let k=0;k<5;k++)ctx.fillRect(C*(0.32+k*0.3),C*2.74,C*0.14,C*0.05);
+  if(p>0){                                         // the empty case, dark inside
+    const ig=ctx.createLinearGradient(0,C*0.2,0,C*2.7); ig.addColorStop(0,'#1a1209'); ig.addColorStop(1,'#3a2a14');
+    ctx.fillStyle=ig; coffinPath(ctx,C); ctx.fill(); ctx.strokeStyle='#e0b030'; ctx.lineWidth=3; coffinPath(ctx,C); ctx.stroke();
+    ctx.strokeStyle='#3a2a16'; ctx.lineWidth=1.5; coffinPath(ctx,C); ctx.stroke();
+    ctx.strokeStyle='rgba(210,200,170,.35)'; ctx.lineWidth=1; for(let k=0;k<4;k++){ ctx.beginPath(); ctx.moveTo(C*0.7,C*(0.9+k*0.4)); ctx.quadraticCurveTo(C,C*(1.0+k*0.4),C*1.3,C*(0.85+k*0.4)); ctx.stroke(); }
+    if(p<1){ ctx.fillStyle='rgba(140,255,180,'+(0.35*(1-p)).toFixed(3)+')'; coffinPath(ctx,C); ctx.fill(); }
+  }
+  ctx.save();
+  if(p>0){ ctx.translate(C*0.95*q,C*0.1*q); ctx.translate(C,C*2.7); ctx.rotate(0.22*q); ctx.translate(-C,-C*2.7); }
+  if(p>0&&p<1){ ctx.fillStyle='rgba(0,0,0,.25)'; ctx.save(); ctx.translate(4,3); coffinPath(ctx,C); ctx.fill(); ctx.restore(); }
+  drawCoffinLid(ctx,C,t,p>0?0:(wave>0&&wave>=totalWaves?1:0.35));
+  ctx.restore();
+  ctx.restore();
+}
+// the shimmering heat haze over the whole map while a mirage is on
+function drawMirageHaze(){
+  if(mirageHaze<=0)return;
+  const a=Math.min(1,(MIRAGE_HAZE-mirageHaze)/40,mirageHaze/60);
+  ctx.save();
+  ctx.fillStyle='rgba(255,214,150,'+(0.1*a).toFixed(3)+')'; ctx.fillRect(-10,-10,CW+20,CH+20);
+  ctx.globalCompositeOperation='lighter';
+  for(let y=-20;y<CH+20;y+=26){ const ph=frameCount*0.06+y*0.05;
+    ctx.fillStyle='rgba(255,245,215,'+((0.05+0.03*Math.sin(ph))*a).toFixed(3)+')';
+    ctx.beginPath(); ctx.moveTo(-10,y);
+    for(let x=0;x<=CW+20;x+=40)ctx.lineTo(x,y+Math.sin(ph+x*0.02)*5);
+    for(let x=CW+20;x>=-10;x-=40)ctx.lineTo(x,y+9+Math.sin(ph+0.8+x*0.02)*5);
+    ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+// falling stones, rubble on stunned towers, the storm's bolts, sparks on zapped towers, and the Pharaoh's last fall
+function drawPharaohFx(){
+  phStones.forEach(s=>{ if(s.f<0)return; const f=s.f/s.max, h=(1-f)*(1-f)*CELL*5;
+    ctx.fillStyle='rgba(0,0,0,'+(0.12+0.22*f).toFixed(3)+')'; ctx.beginPath(); ctx.ellipse(s.x,s.y+6,CELL*0.25*(0.4+0.6*f),CELL*0.1*(0.4+0.6*f),0,0,Math.PI*2); ctx.fill();
+    ctx.save(); ctx.translate(s.x,s.y-h); ctx.rotate(s.seed+f*6); ctx.fillStyle='#a8916a'; ctx.strokeStyle='#3a3020'; ctx.lineWidth=1.6;
+    [[0,0,7],[-6,3,4.5],[5,4,4]].forEach(([x,y,r])=>{ ctx.beginPath(); ctx.moveTo(x-r,y); ctx.lineTo(x-r*0.4,y-r); ctx.lineTo(x+r*0.7,y-r*0.7); ctx.lineTo(x+r,y+r*0.3); ctx.lineTo(x,y+r); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+    ctx.restore(); });
+  towers.forEach(t=>{ const k=CELL/40;
+    if(t.stoned>0&&t.disabled>0){ const a=Math.min(1,t.stoned/40); ctx.save(); ctx.globalAlpha=a; ctx.fillStyle='#a8916a'; ctx.strokeStyle='#3a3020'; ctx.lineWidth=1.5;
+      [[-8,-6,6],[4,-9,7],[9,-2,5],[-2,-1,6],[-11,1,4]].forEach(([x,y,r],i)=>{ ctx.fillStyle=i%2?'#a8916a':'#bca57c'; ctx.beginPath(); ctx.moveTo(t.x+(x-r)*k,t.y+y*k); ctx.lineTo(t.x+(x-r*0.3)*k,t.y+(y-r)*k); ctx.lineTo(t.x+(x+r*0.8)*k,t.y+(y-r*0.6)*k); ctx.lineTo(t.x+(x+r)*k,t.y+(y+r*0.5)*k); ctx.lineTo(t.x+x*k,t.y+(y+r*0.8)*k); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+      ctx.fillStyle='rgba(225,210,170,.55)'; for(let j=0;j<3;j++){ const ph=((frameCount*0.015+j/3)%1); ctx.beginPath(); ctx.arc(t.x+(j-1)*8*k,t.y-10*k-ph*10*k,(2+ph*3)*k,0,Math.PI*2); ctx.fill(); }
+      ctx.restore(); }
+    if(t.zapped>0&&t.disabled>0&&Math.floor(frameCount/4)%3===0){ ctx.save(); ctx.strokeStyle='rgba(190,230,255,.9)'; ctx.lineWidth=1.4; ctx.beginPath();
+      let x=t.x-10*k, y=t.y-12*k; ctx.moveTo(x,y); for(let j=0;j<4;j++){ x+=5*k; y+=(Math.random()-0.5)*10*k; ctx.lineTo(x,y); } ctx.stroke(); ctx.restore(); } });
+  phBolts.forEach(b=>{ const a=b.life/16; ctx.save(); ctx.globalCompositeOperation='lighter';
+    const draw=(w,col)=>{ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); let x=b.x+Math.sin(b.seed)*40, y=-10; ctx.moveTo(x,y);
+      const n=9; for(let k=1;k<=n;k++){ const f=k/n; x=b.x+Math.sin(b.seed)*40*(1-f)+(k<n?Math.sin(b.seed*3+k*2.3)*14:0); y=-10+(b.y+10)*f; ctx.lineTo(x,y); } ctx.stroke(); };
+    draw(7,'rgba(120,180,255,'+(0.35*a).toFixed(3)+')'); draw(2.6,'rgba(235,245,255,'+a.toFixed(3)+')');
+    const g=ctx.createRadialGradient(b.x,b.y,1,b.x,b.y,CELL*0.9); g.addColorStop(0,'rgba(200,230,255,'+(0.7*a).toFixed(3)+')'); g.addColorStop(1,'rgba(120,180,255,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(b.x,b.y,CELL*0.9,0,Math.PI*2); ctx.fill(); ctx.restore(); });
+  phFalls.forEach(F=>drawPharaohFall(F));
+}
+// the fall: he topples (0-40), lies still (40-80), a sand worm bursts up out of the sand under him (80-115), bites down on him (115-140)
+// and drags him under (140-200), then the hole fills in
+function drawPharaohFall(F){
+  const f=F.f, rad=F.r, C=CELL, fx=F.x, fy=F.y+rad*0.9;          // his feet: he topples over backwards from there
+  const bx=fx-F.dir*rad*1.25, by=fy-rad*0.1;                       // where his body ends up lying, and where the worm comes up
+  const hole=f<75?0:f<95?(f-75)/20:f<200?1:Math.max(0,1-(f-200)/35);
+  const sink=f<140?0:Math.min(1,(f-140)/55), D=sink*rad*3.4, ink='#22261c';
+  if(hole>0){ ctx.fillStyle='#8a6a3c'; ctx.beginPath(); ctx.ellipse(bx,by+8,C*1.45*hole,C*0.5*hole,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#3b2a18'; ctx.beginPath(); ctx.ellipse(bx,by+8,C*1.2*hole,C*0.36*hole,0,0,Math.PI*2); ctx.fill(); }
+  ctx.save();
+  if(hole>0){ ctx.beginPath(); ctx.rect(bx-C*5,by-C*6,C*10,C*6+12); ctx.clip(); }
+  if(f<200){ const fall=Math.min(1,f/40), k=fall*fall, wob=f>=40&&f<80?Math.sin(f*0.6)*0.02:0;
+    ctx.save(); ctx.translate(fx,fy+D); ctx.scale(F.dir,1); ctx.rotate(-k*Math.PI/2+wob); ctx.translate(0,-rad*1.15);
+    drawPharaohShape(ctx,rad,F.col,frameCount,0,{}); ctx.restore(); }
+  if(f>=80&&f<200){                                // the worm: a ridged tube out of the hole with a round toothy maw
+    const r=C*0.72, hy=f<115?by-((f-80)/35)*C*2:f<140?by-C*2+((f-115)/25)*C*1.6:by-C*0.4+D, open=f<115?0.35+0.65*(f-80)/35:f<140?1-0.85*(f-115)/25:0.15;
+    const tilt=f<115?0:Math.min(1,(f-115)/25);       // the head tips forward as it bites
+    ctx.strokeStyle=ink; ctx.lineWidth=2.4;
+    for(let y=by+C*0.5;y>hy+r*0.5;y-=r*0.42){ ctx.fillStyle=Math.round((y-by)/(r*0.42))%2?'#c39558':'#b58a50'; ctx.beginPath(); ctx.arc(bx,y,r*0.82,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+    ctx.save(); ctx.translate(bx,hy); ctx.scale(1,1-0.45*tilt);
+    ctx.fillStyle='#a57a40'; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#4a1e1a'; ctx.beginPath(); ctx.ellipse(0,r*0.05,r*0.66,r*0.66*open,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#f1e6c8'; for(let i=0;i<12;i++){ const a=i/12*Math.PI*2, cx=Math.cos(a)*r*0.62, cy=r*0.05+Math.sin(a)*r*0.62*open;
+      ctx.beginPath(); ctx.moveTo(cx+Math.cos(a+1.6)*2.2,cy+Math.sin(a+1.6)*2.2); ctx.lineTo(cx-Math.cos(a)*r*0.2,cy-Math.sin(a)*r*0.2*open); ctx.lineTo(cx+Math.cos(a-1.6)*2.2,cy+Math.sin(a-1.6)*2.2); ctx.closePath(); ctx.fill(); }
+    ctx.restore(); }
+  ctx.restore();
+  if(hole>0){ ctx.strokeStyle='#d9bd82'; ctx.lineWidth=6*hole; ctx.beginPath(); ctx.ellipse(bx,by+8,C*1.33*hole,C*0.43*hole,0,0,Math.PI); ctx.stroke(); }   // the near lip of the hole
 }
 function drawRock(g,kind){
   const stone=(x,y,rx,ry,base,tilt)=>{
@@ -6426,7 +6859,7 @@ function updateSpecials(){
     }
     setMsg('Grassmer sprouts more grunts!');
   });
-  updateTumorMother(); updateZombieHusk(); updateHeadlessRider(); updateMagmaTitans(); updateSpiderQueen();
+  updateTumorMother(); updateZombieHusk(); updateHeadlessRider(); updateMagmaTitans(); updateSpiderQueen(); updateDesertBosses();
   // gunners suppress towers
   enemies.forEach(e=>{
     if(!e.shoots)return;
@@ -6707,6 +7140,7 @@ function updatePowers(){
   for(let i=allies.length-1;i>=0;i--){
     const a=allies[i];
     if(a.delay>0){a.delay--;continue;}
+    { const ph=pharaohUnit(a.x,a.y,a.r||12); if(ph){ a.hp=0; pharaohSquash(ph,a.x,a.y); } }   // squashed under the Pharaoh's staff, tank and all
     enemies.forEach(e=>{
       if(e.type==='spiderqueen'&&!(e.frozen>0)&&Math.hypot(e.x-a.x,e.y-a.y)<e.r+(a.r||12)){ a.hp=0; queenKill(e,a.x,a.y); return; }   // the Spider Queen kills it at once, tank and all
       if(e.under>0||e.sandUnder>0||e.flies||e.down>0)return;   // a dug-in flatcap golem, a crab under the sand, a phoenix overhead or a fallen undead: the unit goes right past
@@ -7221,7 +7655,7 @@ const SBX_TOOLS=[['path','Path'],['spawn','Spawn'],['base','Base'],['tree','Tree
   ['spider','Spider den'],['nest','Spider nest'],['queen','Spider queen'],['web','Web'],['solidweb','Solid web'],['webwall','Web wall'],['cocoon','Cocoon'],['eggs','Egg sacs'],['silkbridge','Silk bridge'],
   ['tunnelin','Tunnel in'],['tunnelout','Tunnel out'],['ruin','Webbed ruin'],['bones','Bones'],['grave','Grave'],['graveyard','Graveyard'],['crypt','Crypt'],['house','Abandoned house'],['pumpkin','Pumpkin'],['jack',"Jack o' lantern"],['barn','Barn'],['pyramid','Pyramid'],['thornpath','Thorny path'],['corn','Corn rows'],['well','Well'],['scarecrow','Scarecrow'],['fence','Fence'],['candles','Candle shrine'],['opengrave','Open grave'],['glowshroom','Glowshroom'],['shroompath','Glowshroom path'],['shroomhouse','Glowshroom house'],['corpse','Fungi corpse'],['glowpool','Glow pool'],['puffball','Puffball'],['mycelium','Mycelium path'],
   ['sand','Sand'],['sea','Sea'],['crabnest','Crab nest'],['beachball','Beach ball'],
-  ['tumbleweed','Tumbleweed'],['sandpath','Sandy path'],['oldpath','Ancient path'],['eruin','Egyptian ruin'],['quicksand','Quicksand'],['oasis','Oasis'],['totem','Sandstorm totem'],['scorpnest','Scorpion nest'],['mirage','Mirage'],
+  ['tumbleweed','Tumbleweed'],['sandpath','Sandy path'],['oldpath','Ancient path'],['eruin','Egyptian ruin'],['quicksand','Quicksand'],['oasis','Oasis'],['totem','Sandstorm totem'],['scorpnest','Scorpion nest'],['aruins','Ancient ruins'],['sarcophagus','Sarcophagus'],
   ['lava','Lava river'],['lavaspawn','Lava spawn'],['magmacrack','Magma crack'],['brazier','Ember brazier'],
   ['bush','Bush'],['bigbush','Big bush'],['sewer','Sewer'],['erase','Eraser'],['biome','Biome brush']];
 const SBX_SIZES={computer:{COLS:19,ROWS:12},phone:{COLS:10,ROWS:18},large:{COLS:25,ROWS:16},huge:{COLS:31,ROWS:20}};
@@ -7230,7 +7664,7 @@ const SBX_SECTIONS={
   tabs:{
     'Plains':['tree','bridge','forest','bush','bigbush'],
     'Dark Forest':['lake','lakespawn','sewer'],
-    'Deserts':['tumbleweed','sandpath','oldpath','eruin','quicksand','oasis','totem','scorpnest','mirage'],
+    'Deserts':['tumbleweed','sandpath','oldpath','eruin','quicksand','oasis','totem','scorpnest','aruins','sarcophagus'],
     'Spiders':['spider','nest','queen','web','solidweb','webwall','webpath','cocoon','eggs','silkbridge','tunnelin','tunnelout','ruin','bones'],
     'Beach':['sand','sea','bridge','crabnest','beachball']}};
 // the Halloween DLC adds its own tab, and the bones move there because they now let out skeletons
@@ -7344,8 +7778,10 @@ const BLOCK_INFO={
     does:['A carved post with a ram skull on top. During a wave, every 20-35 seconds its eyes glow and it whips up a sandstorm 2.5 tiles around it for 4 seconds: enemies inside the storm are hidden, so towers cannot see or shoot them. Blocks building.','Резной столб с черепом барана наверху. Во время волны каждые 20–35 секунд его глаза загораются, и он поднимает песчаную бурю радиусом 2,5 клетки на 4 секунды: враги внутри бури скрыты, башни их не видят и не стреляют. Мешает строить.']},
   scorpnest:{arr:'scorpNests',size:['1 tile','1 клетка'],where:['On grass or sand beside the road.','На траве или песке у дороги.'],
     does:['A heap of sandstone slabs, stingers poking out of the cracks. From wave 2, every 9 seconds 1 or 2 Scorpions (90 health) crawl out and make for the nearest road. Scorpions are poisonous: any of your units that fights one is poisoned for 5 seconds. Blocks building.','Груда песчаниковых плит, из щелей торчат жала. Со 2-й волны каждые 9 секунд из неё выползают 1–2 скорпиона (90 здоровья) и ползут к ближайшей дороге. Скорпионы ядовиты: ваш боец, который с ним дерётся, отравлен на 5 секунд. Мешает строить.']},
-  mirage:{arr:'mirages',size:['1 tile','1 клетка'],where:['On grass or sand beside the road.','На траве или песке у дороги.'],
-    does:['Shimmering heat haze with a false pool in it. During a wave, every 10-18 seconds 2 or 3 fake bandits, faded red, shimmer out of it and walk to the road and on to your base. Towers shoot them like real enemies, wasting their shots; a fake melts away after 5 hits or 8 seconds, and never costs a life or gives gold. Blocks building.','Дрожащее марево с ложным озерцом. Во время волны каждые 10–18 секунд из него выходят 2–3 ненастоящих бандита, бледно-красных, и идут к дороге и дальше к базе. Башни стреляют по ним как по настоящим и тратят выстрелы впустую; призрак тает после 5 попаданий или через 8 секунд, жизней не отнимает и золота не даёт. Мешает строить.']},
+  aruins:{arr:'ancientRuins',size:['2×2 tiles','2×2 клетки'],where:['Anywhere off the road and water. Its doorway is at the bottom.','Где угодно, не на дороге и не в воде. Вход внизу.'],
+    does:['A half-buried temple between two old columns. All through every wave, every 12 seconds 1 or 2 Mummies (125 health, slow) shuffle out of its dark doorway and walk to the nearest road. Blocks building.','Полузасыпанный храм между двумя старыми колоннами. Всю каждую волну раз в 12 секунд из его тёмного входа выходят 1–2 мумии (125 здоровья, медленные) и идут к ближайшей дороге. Мешает строить.']},
+  sarcophagus:{arr:'sarcophagi',size:['2 wide × 3 tall','2 в ширину × 3 в высоту'],where:['Anywhere off the road and water.','Где угодно, не на дороге и не в воде.'],
+    does:['A big golden sarcophagus on a stone plinth. On the last wave its lid slides open and the Pharaoh (boss, 2250 health) steps out and walks to the nearest road. If your waves already send a Pharaoh on that wave, he comes out of here instead. Blocks building.','Большой золотой саркофаг на каменном постаменте. На последней волне его крышка отодвигается, и выходит Фараон (босс, 2250 здоровья) и идёт к ближайшей дороге. Если ваши волны уже посылают Фараона на этой волне, он выходит отсюда. Мешает строить.']},
   thornpath:{arr:'thornPaths',size:['1 tile','1 клетка'],where:['On the road (it lays road if there is none).','На дороге (если дороги нет, кладёт её).'],
     does:['Road tangled in spiky roots. Your units standing on it (Firework soldiers, Backup, machines, tanks) lose 6 health a second. Enemies are not hurt.','Дорога в колючих корнях. Ваши юниты на ней (солдаты фейерверка, подкрепление, машины, танки) теряют 6 здоровья в секунду. Врагам не вредит.']},
   webpath:{arr:'webPaths',size:['1 tile','1 клетка'],where:['On the road (it lays road if there is none).','На дороге (если дороги нет, кладёт её).'],
@@ -7392,6 +7828,7 @@ Object.assign(I18N.ru,{"Description":"Описание","Beach":"Пляж","Sand
   "No description for this block yet.":"Для этого блока пока нет описания."});
 Object.assign(I18N.ru,{"Tumbleweed":"Перекати-поле","Sandy path":"Песчаная дорога","Ancient path":"Древняя дорога","Egyptian ruin":"Египетские руины","Deserts":"Пустыни","Broken columns":"Сломанные колонны","Obelisk":"Обелиск","Sphinx head":"Голова сфинкса","Statue ruins":"Остатки статуи","Temple wall":"Стена храма","Clearing a ruin costs # gold.":"Убрать руины стоит # золота.","Ruin cleared — the ground is free.":"Руины убраны — место свободно."});
 Object.assign(I18N.ru,{"Quicksand":"Зыбучий песок","Oasis":"Оазис","Sandstorm totem":"Тотем песчаной бури","Scorpion nest":"Гнездо скорпионов","Mirage":"Мираж","Scorpion":"Скорпион","Desert Stinger":"Пустынное жало","A sand-yellow scorpion with a curled tail: 90 health, a little faster than a grunt.":"Песочно-жёлтый скорпион с загнутым хвостом: 90 здоровья, чуть быстрее пехотинца.","Poisonous: any of your units that fights it is poisoned for 5 seconds and keeps losing health.":"Ядовит: ваш боец, который с ним дерётся, отравлен на 5 секунд и теряет здоровье.","Crawls out of scorpion nests from wave 2.":"Выползает из гнёзд скорпионов со 2-й волны.","Low health: towers by the nest pick them off as they come out.":"Мало здоровья: башни у гнезда снимают их, как только они выползают.","Keep units away from it, or heal them after.":"Держите бойцов подальше от него или лечите их потом.","Splash damage clears a group fast.":"Урон по области быстро расправляется с группой.","The quicksand swallows one of them!":"Зыбучий песок затянул одного из них!","A sandstorm! Enemies inside it are hidden from your towers.":"Песчаная буря! Враги внутри неё скрыты от ваших башен.","quicksand slows enemies and swallows weak ones":"зыбучий песок замедляет врагов и затягивает слабых","the oasis heals enemies and speeds up towers beside it":"оазис лечит врагов и ускоряет башни рядом","sandstorms hide enemies from towers":"песчаные бури прячут врагов от башен","scorpions crawl out of the nest from wave 2":"скорпионы выползают из гнезда со 2-й волны","mirages send fake enemies":"миражи посылают ненастоящих врагов","A scorpion nest has no road to a Base nearby.":"У гнезда скорпионов рядом нет дороги к Базе.","A mirage has no road to a Base nearby.":"У миража рядом нет дороги к Базе."});
+Object.assign(I18N.ru,{"Mummy": "Мумия", "Pharaoh": "Фараон", "Restless Dead": "Беспокойный мертвец", "Boss — The Deserts": "Босс — Пустыни", "A body wrapped head to toe in old linen: 125 health.": "Тело, с головы до ног обмотанное старым льном: 125 здоровья.", "Slow: it shuffles along slower than a grunt, arms out in front.": "Медленная: ковыляет медленнее пехотинца, вытянув руки вперёд.", "Shuffles out of ancient ruins, and rises from the sand when the Pharaoh calls.": "Выходит из древних руин и поднимается из песка по зову Фараона.", "Slow and soft: any steady damage does it.": "Медленная и слабая: справится любой стабильный урон.", "Towers by the ruins catch them as they come out.": "Башни у руин ловят их, как только они выходят.", "Splash damage for the crowds the Pharaoh raises.": "Урон по площади против толп, которые поднимает Фараон.", "2250 health: a dead king of the sands, risen with his ancient staff.": "2250 здоровья: мёртвый король песков, восставший со своим древним посохом.", "On the last wave his sarcophagus opens and he steps out onto the road.": "На последней волне его саркофаг открывается, и он выходит на дорогу.", "He raises his staff and 4 to 7 mummies rise from the sand across the roads, never within 3 tiles of your gates.": "Он поднимает посох, и по дорогам из песка встают от 4 до 7 мумий — но никогда ближе 3 клеток к вашим воротам.", "He strikes the ground with his staff and stones fall on a third of your towers, stunning them for 9 seconds.": "Он бьёт посохом о землю, и камни падают на треть ваших башен, оглушая их на 9 секунд.", "At 500 health he roars once and lightning strikes all over the map: it hurts your units and his own army, and stuns your towers.": "На 500 здоровья он один раз ревёт, и по всей карте бьют молнии: они ранят ваших бойцов и его собственное войско и оглушают ваши башни.", "Any unit that comes within reach of his staff is squashed at once.": "Любой боец, до которого дотянется его посох, сразу раздавлен.", "If he reaches your base, the battle is lost at once.": "Если он дойдёт до базы, битва сразу проиграна.", "Slow: Snipers and Cannons have time to wear him down.": "Медленный: у Снайперов и Пушек есть время его измотать.", "Spread your towers so the falling stones never silence a whole road.": "Расставляйте башни шире, чтобы камни не заглушили целую дорогу.", "Keep splash damage on the roads for the mummies he raises.": "Держите урон по площади на дорогах против мумий, которых он поднимает.", "Ice Age stops all his attacks.": "Ледниковый период останавливает все его атаки.", "A mirage! Some of those bandits are not really there.": "Мираж! Некоторых из этих бандитов на самом деле нет.", "Mummies shuffle out of the ancient ruins!": "Из древних руин выходят мумии!", "The sarcophagus opens: the Pharaoh awakens!": "Саркофаг открывается: Фараон пробуждается!", "The Pharaoh marches out of the sands!": "Фараон выходит из песков!", "The Pharaoh roars: lightning strikes all across the sands!": "Фараон ревёт: молнии бьют по всем пескам!", "The Pharaoh raises his ancient staff!": "Фараон поднимает свой древний посох!", "Mummies rise from the sand!": "Мумии встают из песка!", "The Pharaoh strikes the ground: stones rain down on your towers!": "Фараон бьёт о землю: на ваши башни сыплются камни!", "The Pharaoh squashes one of your units with his staff!": "Фараон раздавил вашего бойца посохом!", "The Pharaoh falls!": "Фараон падает!", "A sand worm drags the Pharaoh down into the sand!": "Песчаный червь утаскивает Фараона под песок!", "Ancient ruins": "Древние руины", "Sarcophagus": "Саркофаг", "mummies shuffle out of the ancient ruins during every wave": "в каждую волну из древних руин выходят мумии", "the Pharaoh comes out of the sarcophagus on the last wave": "на последней волне из саркофага выходит Фараон", "Not enough room here — it needs 2 tiles across and 3 down.": "Здесь не хватает места — нужно 2 клетки в ширину и 3 в высоту.", "It needs 2×3 clear tiles off the road and water.": "Нужно 2×3 свободных клетки не на дороге и не в воде.", "Mirage:": "Мираж:", "fake bandits": "ненастоящих бандитов"});
 Object.assign(I18N.ru,{"Bandit":"Бандит","Desert Raider":"Пустынный налётчик","A grunt of the dunes, only tougher: 150 health.":"Пехотинец дюн, только крепче: 150 здоровья.","A little faster than a grunt, too.":"И чуть быстрее пехотинца.","Wrapped head to toe against the sand, a black mask over the face.":"Закутан с головы до ног от песка, на лице чёрная маска.","Nothing special to fear: steady damage does it.":"Ничего особенного: хватит ровного урона.","Gunners and Turrets on the long straight roads.":"Стрелки и Турели на длинных прямых дорогах.","Cannons break up packs of them.":"Пушки разбивают их толпы.","Sand Worm":"Песчаный червь","A massive worm bursts out of the sand and dives in and out along a whole road. Its mouth eats every enemy it touches; its body burns 3 health a second off anyone it brushes.":"Огромный червь вырывается из песка и ныряет туда-обратно вдоль всей дороги. Его пасть съедает каждого врага, которого коснётся, а тело отнимает 3 здоровья в секунду у всех, кого задевает.","🔒 Comes after a Deserts level (coming soon)":"🔒 Появится после уровня Пустынь (скоро)","The Sand Worm rises!":"Песчаный червь поднимается!","Hungry":"Голодный","Eat 20 enemies with the Sand Worm in one level.":"Съешьте 20 врагов Песчаным червём за один уровень."});
 let sbxDescOn=false;
 function sbxToggleDesc(){ sbxDescOn=!sbxDescOn; sbxPainting=false; sbxShowInfo(null); }
@@ -7428,7 +7865,7 @@ function sbxZoomBy(d){ const i=SBX_ZOOMS.indexOf(sbxZoom); sbxZoom=d===0?1:SBX_Z
 let sbx=null, sbxTool='path', sbxPainting=false, sbxNote='', sbxShowRoutes=true, sbxTerrain=null, sbxTerrainKey='', sbxFrame=0, sbxAnimOn=false, sbxR=null;
 function sbxBlank(orient){
   const C=SBX_SIZES[orient]||SBX_SIZES.computer;
-  return {orient,COLS:C.COLS,ROWS:C.ROWS,path:[],spawns:[],bases:[],trees:[],lake:[],lakeSpawns:[],forest:[],spiderDens:[],nests:[],webs:[],solidWebs:[],bridges:[],webPaths:[],bushes:[],bigBushes:[],queens:[],webWalls:[],cocoons:[],eggSacs:[],bones:[],ruins:[],silkBridges:[],tunnelIns:[],tunnelOuts:[],sewers:[],graves:[],graveyards:[],crypts:[],houses:[],pyramids:[],pumpkins:[],jacks:[],barns:[],thornPaths:[],sandPaths:[],oldPaths:[],quicksands:[],oases:[],totems:[],scorpNests:[],mirages:[],corns:[],wells:[],candles:[],openGraves:[],shroomPaths:[],shroomHouses:[],corpses:[],glowPools:[],puffballs:[],myceliums:[],seas:[],lavas:[],lavaSpawns:[],magmaCracks:[],crabNests:[],beachBalls:[],biomes:[],waveScript:null,night:null,
+  return {orient,COLS:C.COLS,ROWS:C.ROWS,path:[],spawns:[],bases:[],trees:[],lake:[],lakeSpawns:[],forest:[],spiderDens:[],nests:[],webs:[],solidWebs:[],bridges:[],webPaths:[],bushes:[],bigBushes:[],queens:[],webWalls:[],cocoons:[],eggSacs:[],bones:[],ruins:[],silkBridges:[],tunnelIns:[],tunnelOuts:[],sewers:[],graves:[],graveyards:[],crypts:[],houses:[],pyramids:[],pumpkins:[],jacks:[],barns:[],thornPaths:[],sandPaths:[],oldPaths:[],quicksands:[],oases:[],totems:[],scorpNests:[],ancientRuins:[],sarcophagi:[],corns:[],wells:[],candles:[],openGraves:[],shroomPaths:[],shroomHouses:[],corpses:[],glowPools:[],puffballs:[],myceliums:[],seas:[],lavas:[],lavaSpawns:[],magmaCracks:[],crabNests:[],beachBalls:[],biomes:[],waveScript:null,night:null,
     pathIdx:1,grassIdx:1,pathCol:PATH_COLORS[1].c,ground:GRASS_COLORS[1].c,pathCustom:false,grassCustom:false};
 }
 function sbxFix(d){                    // fill in anything an older save or code is missing
@@ -7505,7 +7942,7 @@ function sbxApply(r,c,first){
   const t=sbxTool;
   const clearProps=()=>{ sDel(sbx.trees,r,c); sDel(sbx.lake,r,c); sDel(sbx.sewers,r,c); sDel(sbx.forest,r,c);
     sDel(sbx.lakeSpawns,r,c); sDel(sbx.spiderDens,r,c); sDel(sbx.nests,r,c); sDel(sbx.bridges,r,c); sDel(sbx.webPaths,r,c); sDel(sbx.bushes,r,c);
-    sDel(sbx.wells,r,c); sDel(sbx.candles,r,c); sDel(sbx.openGraves,r,c); sDel(sbx.corpses,r,c); sDel(sbx.glowPools,r,c); sDel(sbx.puffballs,r,c); sDel(sbx.seas,r,c); sDel(sbx.lavas,r,c); sDel(sbx.lavaSpawns,r,c); sDel(sbx.crabNests,r,c); sDel(sbx.beachBalls,r,c); sDel(sbx.totems,r,c); sDel(sbx.scorpNests,r,c); sDel(sbx.mirages,r,c); };
+    sDel(sbx.wells,r,c); sDel(sbx.candles,r,c); sDel(sbx.openGraves,r,c); sDel(sbx.corpses,r,c); sDel(sbx.glowPools,r,c); sDel(sbx.puffballs,r,c); sDel(sbx.seas,r,c); sDel(sbx.lavas,r,c); sDel(sbx.lavaSpawns,r,c); sDel(sbx.crabNests,r,c); sDel(sbx.beachBalls,r,c); sDel(sbx.totems,r,c); sDel(sbx.scorpNests,r,c); };
   const clearRoad=()=>{ sDel(sbx.path,r,c); sDel(sbx.spawns,r,c); sDel(sbx.bases,r,c); sDel(sbx.webs,r,c); sDel(sbx.solidWebs,r,c); };
   const onRoad=()=>sHas(sbx.path,r,c)||sHas(sbx.bridges,r,c);
   if(t==='biome'){ const was=sbx.biomes.find(b=>b[0]===r&&b[1]===c);
@@ -7590,13 +8027,13 @@ function sbxApply(r,c,first){
     if(sHas(sbx.myceliums,r,c)){ if(first)sDel(sbx.myceliums,r,c); return; }
     if(sHas(sbx.bridges,r,c))return;
     clearProps(); if(!sHas(sbx.path,r,c))sbx.path.push([r,c]); sbx.myceliums.push([r,c]); }
-  else if(t==='glowpool'||t==='puffball'||t==='crabnest'||t==='beachball'||t==='totem'||t==='scorpnest'||t==='mirage'){ if(!first)return;
-    const arr={glowpool:sbx.glowPools,puffball:sbx.puffballs,crabnest:sbx.crabNests,beachball:sbx.beachBalls,totem:sbx.totems,scorpnest:sbx.scorpNests,mirage:sbx.mirages}[t];
+  else if(t==='glowpool'||t==='puffball'||t==='crabnest'||t==='beachball'||t==='totem'||t==='scorpnest'){ if(!first)return;
+    const arr={glowpool:sbx.glowPools,puffball:sbx.puffballs,crabnest:sbx.crabNests,beachball:sbx.beachBalls,totem:sbx.totems,scorpnest:sbx.scorpNests}[t];
     if(onRoad()||sHas(sbx.lake,r,c)){ sbxNote='That goes on grass beside the road.'; return; }
     if(sHas(arr,r,c)){ sDel(arr,r,c); return; }
     if(sbxCoverAt(r,c)){ sbxNote='Something already stands here.'; return; }
     sDel(sbx.trees,r,c); sDel(sbx.bushes,r,c); sDel(sbx.sewers,r,c); sDel(sbx.nests,r,c); sDel(sbx.cocoons,r,c); sDel(sbx.forest,r,c);
-    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,r,c)); arr.push([r,c]); }
+    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,r,c)); arr.push([r,c]); }
   else if(t==='shroompath'){
     if(sHas(sbx.shroomPaths,r,c)){ if(first)sDel(sbx.shroomPaths,r,c); return; }
     if(sHas(sbx.bridges,r,c))return;
@@ -7607,14 +8044,14 @@ function sbxApply(r,c,first){
     for(let rr=r;rr<r+2;rr++)for(let cc=c;cc<c+2;cc++){
       if(sHas(sbx.path,rr,cc)||sHas(sbx.bridges,rr,cc)||sHas(sbx.lake,rr,cc)||sbxCoverAt(rr,cc)){ sbxNote='It needs 2×2 clear tiles off the road and water.'; return; } }
     for(let rr=r;rr<r+2;rr++)for(let cc=c;cc<c+2;cc++){ sDel(sbx.trees,rr,cc); sDel(sbx.bushes,rr,cc); sDel(sbx.sewers,rr,cc); sDel(sbx.nests,rr,cc); sDel(sbx.solidWebs,rr,cc); sDel(sbx.webWalls,rr,cc); sDel(sbx.forest,rr,cc);
-      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.cocoons,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,rr,cc)); }
+      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.cocoons,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,rr,cc)); }
     sbx.shroomHouses.push([r,c]); }
   else if(t==='corpse'){ if(!first)return;
     if(onRoad()||sHas(sbx.lake,r,c)){ sbxNote='That goes on grass off the road.'; return; }
     if(sHas(sbx.corpses,r,c)){ sDel(sbx.corpses,r,c); return; }
     if(sbxCoverAt(r,c)){ sbxNote='Something already stands here.'; return; }
     sDel(sbx.trees,r,c); sDel(sbx.bushes,r,c); sDel(sbx.sewers,r,c); sDel(sbx.nests,r,c); sDel(sbx.cocoons,r,c); sDel(sbx.forest,r,c);
-    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,r,c)); sbx.corpses.push([r,c,Math.random()<0.5?0:1]); }
+    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,r,c)); sbx.corpses.push([r,c,Math.random()<0.5?0:1]); }
   else if(t==='webpath'){
     if(sHas(sbx.webPaths,r,c)){ if(first)sDel(sbx.webPaths,r,c); return; }
     if(sHas(sbx.bridges,r,c))return;
@@ -7630,13 +8067,13 @@ function sbxApply(r,c,first){
     if(sHas(arr,r,c)){ sDel(arr,r,c); return; }
     if(sbxCoverAt(r,c)){ sbxNote='Something already stands here.'; return; }
     sDel(sbx.trees,r,c); sDel(sbx.bushes,r,c); sDel(sbx.sewers,r,c); sDel(sbx.nests,r,c); sDel(sbx.cocoons,r,c);
-    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,r,c)); arr.push(t==='bones'?[r,c,Math.floor(Math.random()*5)]:[r,c]); }
+    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,r,c)); arr.push(t==='bones'?[r,c,Math.floor(Math.random()*5)]:[r,c]); }
   else if(t==='grave'){ if(!first)return;
     if(onRoad()||sHas(sbx.lake,r,c)){ sbxNote='Graves go on grass beside the road.'; return; }
     if(sHas(sbx.graves,r,c)){ sDel(sbx.graves,r,c); return; }
     if(sbxCoverAt(r,c)){ sbxNote='Something already stands here.'; return; }
     sDel(sbx.trees,r,c); sDel(sbx.bushes,r,c); sDel(sbx.sewers,r,c); sDel(sbx.nests,r,c); sDel(sbx.cocoons,r,c);
-    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,r,c)); sbx.graves.push([r,c]); }
+    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,r,c)); sbx.graves.push([r,c]); }
   else if(t==='graveyard'){ if(!first)return;
     const hit=sbxCoverAt(r,c);
     if(hit&&hit.arr===sbx.graveyards){                     // tap it again: the gate turns to the next side on the road
@@ -7649,7 +8086,7 @@ function sbxApply(r,c,first){
     const sides=sbxGateSides(r,c);
     if(!sides.length){ sbxNote='A graveyard must have one whole side against the road (2 road tiles).'; return; }
     for(let rr=r;rr<r+2;rr++)for(let cc=c;cc<c+2;cc++){ sDel(sbx.trees,rr,cc); sDel(sbx.bushes,rr,cc); sDel(sbx.sewers,rr,cc); sDel(sbx.nests,rr,cc); sDel(sbx.solidWebs,rr,cc); sDel(sbx.webWalls,rr,cc);
-      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.cocoons,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,rr,cc)); }
+      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.cocoons,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,rr,cc)); }
     sbx.graveyards.push([r,c,sides[0]]);
     if(sides.length>1)sbxNote='Tap the graveyard again to turn its gate.'; }
   else if(t==='crypt'){ if(!first)return;
@@ -7658,16 +8095,16 @@ function sbxApply(r,c,first){
     for(let cc=c;cc<c+2;cc++){
       if(sHas(sbx.path,r,cc)||sHas(sbx.bridges,r,cc)||sHas(sbx.lake,r,cc)||sbxCoverAt(r,cc)){ sbxNote='It needs 2 clear tiles side by side, off the road and water.'; return; } }
     for(let cc=c;cc<c+2;cc++){ sDel(sbx.trees,r,cc); sDel(sbx.bushes,r,cc); sDel(sbx.sewers,r,cc); sDel(sbx.nests,r,cc); sDel(sbx.solidWebs,r,cc); sDel(sbx.webWalls,r,cc);
-      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.cocoons,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,r,cc)); }
+      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.cocoons,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,r,cc)); }
     sbx.crypts.push([r,c,'r']); }
-  else if(t==='house'||t==='pyramid'||t==='oasis'){ if(!first)return;
-    const arr=t==='house'?sbx.houses:t==='oasis'?sbx.oases:sbx.pyramids;
+  else if(t==='house'||t==='pyramid'||t==='oasis'||t==='aruins'||t==='sarcophagus'){ if(!first)return;
+    const arr=t==='house'?sbx.houses:t==='oasis'?sbx.oases:t==='aruins'?sbx.ancientRuins:t==='sarcophagus'?sbx.sarcophagi:sbx.pyramids, H=t==='sarcophagus'?3:2;
     const hit=sbxCoverAt(r,c); if(hit&&hit.arr===arr){ arr.splice(arr.indexOf(hit.item),1); return; }
-    if(r+2>sbx.ROWS||c+2>sbx.COLS){ sbxNote='Not enough room here — it needs 2×2 tiles.'; return; }
-    for(let rr=r;rr<r+2;rr++)for(let cc=c;cc<c+2;cc++){
-      if(sHas(sbx.path,rr,cc)||sHas(sbx.bridges,rr,cc)||sHas(sbx.lake,rr,cc)||sbxCoverAt(rr,cc)){ sbxNote='It needs 2×2 clear tiles off the road and water.'; return; } }
-    for(let rr=r;rr<r+2;rr++)for(let cc=c;cc<c+2;cc++){ sDel(sbx.trees,rr,cc); sDel(sbx.bushes,rr,cc); sDel(sbx.sewers,rr,cc); sDel(sbx.nests,rr,cc); sDel(sbx.solidWebs,rr,cc); sDel(sbx.webWalls,rr,cc);
-      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.cocoons,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,rr,cc)); }
+    if(r+H>sbx.ROWS||c+2>sbx.COLS){ sbxNote=H===3?'Not enough room here — it needs 2 tiles across and 3 down.':'Not enough room here — it needs 2×2 tiles.'; return; }
+    for(let rr=r;rr<r+H;rr++)for(let cc=c;cc<c+2;cc++){
+      if(sHas(sbx.path,rr,cc)||sHas(sbx.bridges,rr,cc)||sHas(sbx.lake,rr,cc)||sbxCoverAt(rr,cc)){ sbxNote=H===3?'It needs 2×3 clear tiles off the road and water.':'It needs 2×2 clear tiles off the road and water.'; return; } }
+    for(let rr=r;rr<r+H;rr++)for(let cc=c;cc<c+2;cc++){ sDel(sbx.trees,rr,cc); sDel(sbx.bushes,rr,cc); sDel(sbx.sewers,rr,cc); sDel(sbx.nests,rr,cc); sDel(sbx.solidWebs,rr,cc); sDel(sbx.webWalls,rr,cc);
+      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.cocoons,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,rr,cc)); }
     arr.push([r,c]); }
   else if(t==='pumpkin'||t==='jack'){ if(!first)return;
     const arr=t==='pumpkin'?sbx.pumpkins:sbx.jacks;
@@ -7675,14 +8112,14 @@ function sbxApply(r,c,first){
     if(sHas(arr,r,c)){ sDel(arr,r,c); return; }
     if(sbxCoverAt(r,c)){ sbxNote='Something already stands here.'; return; }
     sDel(sbx.trees,r,c); sDel(sbx.bushes,r,c); sDel(sbx.sewers,r,c); sDel(sbx.nests,r,c); sDel(sbx.cocoons,r,c);
-    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,r,c));
+    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,r,c));
     arr.push(t==='pumpkin'?[r,c,Math.floor(Math.random()*3)]:[r,c]); }
   else if(t==='corn'){
     if(sHas(sbx.corns,r,c)){ if(first)sDel(sbx.corns,r,c); return; }
     if(sHas(sbx.lake,r,c)&&!sHas(sbx.bridges,r,c)){ if(first)sbxNote='Corn does not grow in water.'; return; }
     if(!onRoad()){ if(sbxCoverAt(r,c)){ if(first)sbxNote='Something already stands here.'; return; }
       sDel(sbx.trees,r,c); sDel(sbx.bushes,r,c); sDel(sbx.sewers,r,c); sDel(sbx.nests,r,c); sDel(sbx.cocoons,r,c); sDel(sbx.solidWebs,r,c); sDel(sbx.webWalls,r,c); sDel(sbx.forest,r,c);
-      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,r,c)); }
+      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,r,c)); }
     sbx.corns.push([r,c]); }
   else if(t==='well'||t==='candles'||t==='opengrave'){ if(!first)return;
     const arr=t==='well'?sbx.wells:t==='candles'?sbx.candles:sbx.openGraves;
@@ -7690,14 +8127,14 @@ function sbxApply(r,c,first){
     if(sHas(arr,r,c)){ sDel(arr,r,c); return; }
     if(sbxCoverAt(r,c)){ sbxNote='Something already stands here.'; return; }
     sDel(sbx.trees,r,c); sDel(sbx.bushes,r,c); sDel(sbx.sewers,r,c); sDel(sbx.nests,r,c); sDel(sbx.cocoons,r,c); sDel(sbx.forest,r,c);
-    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,r,c)); arr.push([r,c]); }
+    [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,r,c)); arr.push([r,c]); }
   else if(t==='barn'){ if(!first)return;
     const hit=sbxCoverAt(r,c); if(hit&&hit.arr===sbx.barns){ sbx.barns.splice(sbx.barns.indexOf(hit.item),1); return; }
     if(r+2>sbx.ROWS||c+3>sbx.COLS){ sbxNote='Not enough room here — a barn needs 3 tiles across and 2 down.'; return; }
     for(let rr=r;rr<r+2;rr++)for(let cc=c;cc<c+3;cc++){
       if(sHas(sbx.path,rr,cc)||sHas(sbx.bridges,rr,cc)||sHas(sbx.lake,rr,cc)||sbxCoverAt(rr,cc)){ sbxNote='A barn needs 3×2 clear tiles off the road and water.'; return; } }
     for(let rr=r;rr<r+2;rr++)for(let cc=c;cc<c+3;cc++){ sDel(sbx.trees,rr,cc); sDel(sbx.bushes,rr,cc); sDel(sbx.sewers,rr,cc); sDel(sbx.nests,rr,cc); sDel(sbx.solidWebs,rr,cc); sDel(sbx.webWalls,rr,cc);
-      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.cocoons,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests,sbx.mirages].forEach(a=>sDel(a,rr,cc)); }
+      [sbx.eggSacs,sbx.bones,sbx.ruins,sbx.graves,sbx.cocoons,sbx.pumpkins,sbx.jacks,sbx.corns,sbx.wells,sbx.candles,sbx.openGraves,sbx.corpses,sbx.glowPools,sbx.puffballs,sbx.crabNests,sbx.beachBalls,sbx.totems,sbx.scorpNests].forEach(a=>sDel(a,rr,cc)); }
     sbx.barns.push([r,c,'r']); }
   else if(t==='silkbridge'){
     if(!sHas(sbx.lake,r,c)){ if(first)sbxNote='Silk bridges go across a lake.'; return; }
@@ -7736,6 +8173,8 @@ function sbxCoverAt(r,c){
   for(const h of sbx.houses) if(r>=h[0]&&r<h[0]+2&&c>=h[1]&&c<h[1]+2)return {arr:sbx.houses,item:h};
   for(const h of sbx.pyramids) if(r>=h[0]&&r<h[0]+2&&c>=h[1]&&c<h[1]+2)return {arr:sbx.pyramids,item:h};
   for(const h of sbx.oases) if(r>=h[0]&&r<h[0]+2&&c>=h[1]&&c<h[1]+2)return {arr:sbx.oases,item:h};
+  for(const h of sbx.ancientRuins) if(r>=h[0]&&r<h[0]+2&&c>=h[1]&&c<h[1]+2)return {arr:sbx.ancientRuins,item:h};
+  for(const h of sbx.sarcophagi) if(r>=h[0]&&r<h[0]+3&&c>=h[1]&&c<h[1]+2)return {arr:sbx.sarcophagi,item:h};
   for(const h of sbx.shroomHouses) if(r>=h[0]&&r<h[0]+2&&c>=h[1]&&c<h[1]+2)return {arr:sbx.shroomHouses,item:h};
   for(const b of sbx.barns){ const v=b[2]==='d'; if(r>=b[0]&&r<b[0]+(v?3:2)&&c>=b[1]&&c<b[1]+(v?2:3))return {arr:sbx.barns,item:b}; }
   for(const g of sbx.graveyards) if(r>=g[0]&&r<g[0]+2&&c>=g[1]&&c<g[1]+2)return {arr:sbx.graveyards,item:g};
@@ -7747,7 +8186,7 @@ function sbxCoverAt(r,c){
 // the eraser peels off only the topmost thing on a tile: a web before its road, a bridge before its lake
 function sbxEraseTop(r,c){
   const cov=sbxCoverAt(r,c); if(cov){ cov.arr.splice(cov.arr.indexOf(cov.item),1); return; }
-  const layers=[sbx.totems,sbx.scorpNests,sbx.mirages,sbx.quicksands,sbx.crabNests,sbx.beachBalls,sbx.puffballs,sbx.glowPools,sbx.myceliums,sbx.corpses,sbx.shroomPaths,sbx.wells,sbx.candles,sbx.openGraves,sbx.corns,sbx.pumpkins,sbx.jacks,sbx.thornPaths,sbx.sandPaths,sbx.oldPaths,sbx.magmaCracks,sbx.graves,sbx.webWalls,sbx.cocoons,sbx.eggSacs,sbx.bones,sbx.ruins,sbx.tunnelIns,sbx.tunnelOuts,sbx.solidWebs,sbx.webs,sbx.spawns,sbx.bases,sbx.nests,sbx.spiderDens,sbx.lakeSpawns,sbx.lavaSpawns,sbx.bushes,sbx.trees,sbx.sewers,sbx.bridges,sbx.silkBridges,sbx.webPaths,sbx.path,sbx.lake,sbx.forest,sbx.biomes];
+  const layers=[sbx.totems,sbx.scorpNests,sbx.quicksands,sbx.crabNests,sbx.beachBalls,sbx.puffballs,sbx.glowPools,sbx.myceliums,sbx.corpses,sbx.shroomPaths,sbx.wells,sbx.candles,sbx.openGraves,sbx.corns,sbx.pumpkins,sbx.jacks,sbx.thornPaths,sbx.sandPaths,sbx.oldPaths,sbx.magmaCracks,sbx.graves,sbx.webWalls,sbx.cocoons,sbx.eggSacs,sbx.bones,sbx.ruins,sbx.tunnelIns,sbx.tunnelOuts,sbx.solidWebs,sbx.webs,sbx.spawns,sbx.bases,sbx.nests,sbx.spiderDens,sbx.lakeSpawns,sbx.lavaSpawns,sbx.bushes,sbx.trees,sbx.sewers,sbx.bridges,sbx.silkBridges,sbx.webPaths,sbx.path,sbx.lake,sbx.forest,sbx.biomes];
   for(const L of layers){ if(sHas(L,r,c)){ sDel(L,r,c); if(L===sbx.lake){ sDel(sbx.seas,r,c); sDel(sbx.lavas,r,c); } return; } }
 }
 // breadth-first walk across a set of tiles; returns the tile list from start to the first goal reached
@@ -7834,8 +8273,8 @@ function sbxRoutes(){
     const cand=sbx.path.slice().sort((a,b)=>Math.hypot(a[0]-n[0],a[1]-n[1])-Math.hypot(b[0]-n[0],b[1]-n[1]));
     for(const R of cand){ const rs=toBases(R); if(rs.length)return {at:n,routes:rs.map(rc=>[n].concat(sbxWaypoints(rc)))}; }
     errs.push('A crab nest has no road to a Base nearby.'); return {at:n,routes:[]}; });
-  // scorpion nests and mirages: their scorpions (or fakes) head for the nearest road tile that leads to a base, like a crab nest
-  [['scorpNests','A scorpion nest has no road to a Base nearby.'],['mirages','A mirage has no road to a Base nearby.']].forEach(([key,msg])=>{
+  // scorpion nests: their scorpions head for the nearest road tile that leads to a base, like a crab nest
+  [['scorpNests','A scorpion nest has no road to a Base nearby.']].forEach(([key,msg])=>{
     out[key]=sbx[key].map(n=>{
       const cand=sbx.path.slice().sort((a,b)=>Math.hypot(a[0]-n[0],a[1]-n[1])-Math.hypot(b[0]-n[0],b[1]-n[1]));
       for(const R of cand){ const rs=toBases(R); if(rs.length)return {at:n,routes:rs.map(rc=>[n].concat(sbxWaypoints(rc)))}; }
@@ -7881,7 +8320,7 @@ function wvAddWave(copyOf){
   wvMark(); wvRender();
   if(copyOf==null){ const a=document.getElementById('wvArea'); a.scrollTop=a.scrollHeight; }
 }
-function wvNewBlock(kind){ return kind==='wait'?{wait:3}:kind==='house'?{house:1}:kind==='fungi'?{fungi:1}:{type:'grunt',count:5,every:0.5}; }
+function wvNewBlock(kind){ return kind==='wait'?{wait:3}:kind==='house'?{house:1}:kind==='fungi'?{fungi:1}:kind==='mirage'?{mirage:MIRAGE_DEFAULT}:{type:'grunt',count:5,every:0.5}; }
 function wvEnemyName(k){ return trText(ENEMIES[k].name); }
 function wvRender(){
   const area=document.getElementById('wvArea'); area.innerHTML='';
@@ -7902,7 +8341,7 @@ function wvRender(){
   wvRefresh();
 }
 function wvBlockEl(b,wi,bi){
-  const el=document.createElement('div'); el.className='wvBlock '+(b.wait!=null?'wvWait':b.house!=null?'wvHouse':b.fungi!=null?'wvFungi':'wvEnemy'); el.dataset.w=wi; el.dataset.b=bi;
+  const el=document.createElement('div'); el.className='wvBlock '+(b.wait!=null?'wvWait':b.house!=null?'wvHouse':b.fungi!=null?'wvFungi':b.mirage!=null?'wvMirage':'wvEnemy'); el.dataset.w=wi; el.dataset.b=bi;
   const num=(val,min,max,step,set,cls)=>{ const i=document.createElement('input'); i.type='number'; i.min=min; i.max=max; i.step=step; i.value=val; i.className=cls||'';
     i.oninput=()=>{ const v=parseFloat(i.value); if(isFinite(v)){ set(Math.min(max,Math.max(min,v))); wvMark(); wvRefresh(); } }; return i; };
   const txt=s=>{ const e=document.createElement('span'); e.textContent=s; return e; };
@@ -7913,6 +8352,8 @@ function wvBlockEl(b,wi,bi){
     for(let i=1;i<=Math.max(n,b[key]);i++){ const o=document.createElement('option'); o.value=i; o.textContent='#'+i+(i>n?' ✕':''); sel.appendChild(o); }
     sel.value=b[key]; sel.onchange=()=>{ b[key]=+sel.value; wvMark(); wvRefresh(); };
     el.appendChild(sel); if(!n)el.appendChild(txt(b.house!=null?'(no abandoned houses on the map)':'(no glowshroom houses on the map)'));
+  } else if(b.mirage!=null){                       // an event: the map shimmers and fake bandits appear on the roads
+    el.appendChild(txt('Mirage:')); el.appendChild(num(b.mirage,1,12,1,v=>b.mirage=Math.round(v),'wvCount')); el.appendChild(txt('fake bandits'));
   } else if(b.wait!=null){
     el.appendChild(txt('Cooldown')); el.appendChild(num(b.wait,0,120,0.5,v=>b.wait=Math.round(v*10)/10)); el.appendChild(txt('seconds'));
   } else {
@@ -7937,7 +8378,7 @@ function wvRefresh(){
     all+=T.events.length; longest=Math.max(longest,T.total);
     st.querySelector('.wvHatInfo').textContent=T.events.length+' enemies · '+T.total.toFixed(1)+' s';
     st.querySelectorAll('.wvBlock').forEach(el=>{ const m=T.marks[+el.dataset.b], tm=el.querySelector('.wvTime'), b=wvWaves[wi][+el.dataset.b];
-      tm.textContent=!m?'':(b.house!=null||b.fungi!=null)?'at '+m.start.toFixed(1)+' s':b.wait!=null?'waits '+(+b.wait).toFixed(1)+' s':(m.end>m.start?m.start.toFixed(1)+' s – '+m.end.toFixed(1)+' s':'at '+m.start.toFixed(1)+' s'); });
+      tm.textContent=!m?'':(b.house!=null||b.fungi!=null||b.mirage!=null)?'at '+m.start.toFixed(1)+' s':b.wait!=null?'waits '+(+b.wait).toFixed(1)+' s':(m.end>m.start?m.start.toFixed(1)+' s – '+m.end.toFixed(1)+' s':'at '+m.start.toFixed(1)+' s'); });
   });
   const sm=document.getElementById('wvSummary');
   if(sm)sm.textContent=wvWaves.length+' waves · '+all+' enemies · longest wave '+longest.toFixed(1)+' s';
@@ -7994,7 +8435,7 @@ function sbxCode(){
   return JSON.stringify({v:3,orient:sbx.orient,COLS:sbx.COLS,ROWS:sbx.ROWS,ground:sbx.ground,pathCol:sbx.pathCol,
     routeGroups:R.groups,lakeExits:R.lakeExits,spiderRoutes:R.spiderRoutes,
     nests:R.nests,trees:sbx.trees,lake:sbx.lake,lakeSpawns:sbx.lakeSpawns,forest:sbx.forest,spiderDens:sbx.spiderDens,
-    spiderNests:sbx.nests,webs:sbx.webs,solidWebs:sbx.solidWebs,bridges:sbx.bridges,webPaths:sbx.webPaths,bushes:sbx.bushes,bigBushes:sbx.bigBushes,queens:sbx.queens,webWalls:sbx.webWalls,cocoons:sbx.cocoons,eggSacs:sbx.eggSacs,bones:sbx.bones,ruins:sbx.ruins,silkBridges:sbx.silkBridges,tunnelIns:sbx.tunnelIns,tunnelOuts:sbx.tunnelOuts,sewers:sbx.sewers,graves:sbx.graves,graveyards:sbx.graveyards,crypts:sbx.crypts,houses:sbx.houses,pyramids:sbx.pyramids,pumpkins:sbx.pumpkins,jacks:sbx.jacks,barns:sbx.barns,thornPaths:sbx.thornPaths,sandPaths:sbx.sandPaths.length?sbx.sandPaths:undefined,oldPaths:sbx.oldPaths.length?sbx.oldPaths:undefined,quicksands:sbx.quicksands.length?sbx.quicksands:undefined,oases:sbx.oases.length?sbx.oases:undefined,totems:sbx.totems.length?sbx.totems:undefined,scorpNests:sbx.scorpNests.length?sbx.scorpNests:undefined,mirages:sbx.mirages.length?sbx.mirages:undefined,corns:sbx.corns,wells:sbx.wells,candles:sbx.candles,openGraves:sbx.openGraves,shroomPaths:sbx.shroomPaths,shroomHouses:sbx.shroomHouses,corpses:sbx.corpses,glowPools:sbx.glowPools,puffballs:sbx.puffballs,myceliums:sbx.myceliums,
+    spiderNests:sbx.nests,webs:sbx.webs,solidWebs:sbx.solidWebs,bridges:sbx.bridges,webPaths:sbx.webPaths,bushes:sbx.bushes,bigBushes:sbx.bigBushes,queens:sbx.queens,webWalls:sbx.webWalls,cocoons:sbx.cocoons,eggSacs:sbx.eggSacs,bones:sbx.bones,ruins:sbx.ruins,silkBridges:sbx.silkBridges,tunnelIns:sbx.tunnelIns,tunnelOuts:sbx.tunnelOuts,sewers:sbx.sewers,graves:sbx.graves,graveyards:sbx.graveyards,crypts:sbx.crypts,houses:sbx.houses,pyramids:sbx.pyramids,pumpkins:sbx.pumpkins,jacks:sbx.jacks,barns:sbx.barns,thornPaths:sbx.thornPaths,sandPaths:sbx.sandPaths.length?sbx.sandPaths:undefined,oldPaths:sbx.oldPaths.length?sbx.oldPaths:undefined,quicksands:sbx.quicksands.length?sbx.quicksands:undefined,oases:sbx.oases.length?sbx.oases:undefined,totems:sbx.totems.length?sbx.totems:undefined,scorpNests:sbx.scorpNests.length?sbx.scorpNests:undefined,ancientRuins:sbx.ancientRuins.length?sbx.ancientRuins:undefined,sarcophagi:sbx.sarcophagi.length?sbx.sarcophagi:undefined,corns:sbx.corns,wells:sbx.wells,candles:sbx.candles,openGraves:sbx.openGraves,shroomPaths:sbx.shroomPaths,shroomHouses:sbx.shroomHouses,corpses:sbx.corpses,glowPools:sbx.glowPools,puffballs:sbx.puffballs,myceliums:sbx.myceliums,
     seas:sbx.seas.length?sbx.seas:undefined,lavas:sbx.lavas.length?sbx.lavas:undefined,lavaSpawns:sbx.lavaSpawns.length?sbx.lavaSpawns:undefined,magmaCracks:sbx.magmaCracks.length?sbx.magmaCracks:undefined,crabNests:sbx.crabNests.length?sbx.crabNests:undefined,beachBalls:sbx.beachBalls.length?sbx.beachBalls:undefined,biomes:sbx.biomes.length?sbx.biomes:undefined,road:sbx.path,spawns:sbx.spawns,bases:sbx.bases,waveScript:sbx.waveScript||undefined,night:sbx.night==null?undefined:sbx.night});
 }
 function sbxRender(){
@@ -8056,7 +8497,8 @@ function sbxRender(){
     if(sbx.oases.length)parts.push('the oasis heals enemies and speeds up towers beside it');
     if(sbx.totems.length)parts.push('sandstorms hide enemies from towers');
     if(sbx.scorpNests.length)parts.push('scorpions crawl out of the nest from wave 2');
-    if(sbx.mirages.length)parts.push('mirages send fake enemies');
+    if(sbx.ancientRuins.length)parts.push('mummies shuffle out of the ancient ruins during every wave');
+    if(sbx.sarcophagi.length)parts.push('the Pharaoh comes out of the sarcophagus on the last wave');
     if(sbx.wells.length)parts.push('tumorlings climb out of the well');
     if(sbx.candles.length)parts.push('candles make the towers next to them shoot faster');
     if(sbx.openGraves.length)parts.push('a zombie climbs out of each open grave mid-wave');
@@ -8075,7 +8517,7 @@ function sbxDraw(){
   const keepBiomes=biomeTiles;
   const cv=document.getElementById('sbxCanvas');
   const saved={ctx,CELL,COLS,ROWS,CW,CH,paths,path,pathSet,pathCells,lake,grove,trees,sewers,lab,theme,themeB,splitEdge,
-    terrainCache,forestPathIdx,forestIdxs,denPoints,nestPts,webs,bridges,webPaths,bigBushes,queens,webWalls,cocoons,eggSacs,boneHeaps,ruins,silkBridges,tunnels,piers,lakeExitPts,lakeSpawnPts,frameCount,extraBases,hiddenPaths,graves,graveyards,crypts,houses,pyramids,pumpkins,jacks,barns,thornPaths,sandPaths,oldPaths,quicksands,oases,totems,scorpNests,mirages,mirageFoes,corns,wells,candles,openGraves,shroomPaths,shroomHouses,corpses,glowPools,puffballs,myceliums,crabNests,beachBalls,lavaSpawnPts,lavaExitPts,magmaCracks,lavaPools};
+    terrainCache,forestPathIdx,forestIdxs,denPoints,nestPts,webs,bridges,webPaths,bigBushes,queens,webWalls,cocoons,eggSacs,boneHeaps,ruins,silkBridges,tunnels,piers,lakeExitPts,lakeSpawnPts,frameCount,extraBases,hiddenPaths,graves,graveyards,crypts,houses,pyramids,pumpkins,jacks,barns,thornPaths,sandPaths,oldPaths,quicksands,oases,totems,scorpNests,mirageFoes,ancientRuins,sarcophagi,corns,wells,candles,openGraves,shroomPaths,shroomHouses,corpses,glowPools,puffballs,myceliums,crabNests,beachBalls,lavaSpawnPts,lavaExitPts,magmaCracks,lavaPools};
   try{
     const S=40, pt=([r,c])=>({x:c*S+S/2,y:r*S+S/2});
     ctx=cv.getContext('2d'); ctx.setTransform(2,0,0,2,0,0);
@@ -8090,7 +8532,7 @@ function sbxDraw(){
     crypts=sbx.crypts.map(([r,c,d])=>({row:r,col:c,dir:d||'r'})); houses=sbx.houses.map(([r,c])=>({row:r,col:c})); pyramids=sbx.pyramids.map(([r,c])=>({row:r,col:c,open:0}));
     pumpkins=sbx.pumpkins.map(([r,c,v])=>({row:r,col:c,v:v||0})); jacks=sbx.jacks.map(([r,c])=>({row:r,col:c})); barns=sbx.barns.map(([r,c,d])=>({row:r,col:c,dir:d||'r'})); thornPaths=sbx.thornPaths.map(([r,c])=>({row:r,col:c})); sandPaths=sbx.sandPaths.map(([r,c])=>({row:r,col:c})); oldPaths=sbx.oldPaths.map(([r,c])=>({row:r,col:c}));
     quicksands=sbx.quicksands.map(([r,c])=>({row:r,col:c})); oases=sbx.oases.map(([r,c])=>({row:r,col:c})); totems=sbx.totems.map(([r,c])=>({row:r,col:c,storm:0,next:0}));
-    scorpNests=sbx.scorpNests.map(([r,c])=>({row:r,col:c,routes:[],peek:0})); mirages=sbx.mirages.map(([r,c])=>({row:r,col:c,routes:[],glow:0,next:0})); mirageFoes=[];
+    scorpNests=sbx.scorpNests.map(([r,c])=>({row:r,col:c,routes:[],peek:0})); mirageFoes=[]; ancientRuins=sbx.ancientRuins.map(([r,c])=>({row:r,col:c,glow:0})); sarcophagi=sbx.sarcophagi.map(([r,c])=>({row:r,col:c,open:0}));
     corns=sbx.corns.map(([r,c])=>({row:r,col:c,rustle:0})); wells=sbx.wells.map(([r,c])=>({row:r,col:c,routes:[],splash:0})); candles=sbx.candles.map(([r,c])=>({row:r,col:c})); openGraves=sbx.openGraves.map(([r,c])=>({row:r,col:c,rise:0}));
     shroomPaths=sbx.shroomPaths.map(([r,c])=>({row:r,col:c})); shroomHouses=sbx.shroomHouses.map(([r,c])=>({row:r,col:c})); corpses=sbx.corpses.map(([r,c,v])=>({row:r,col:c,v:v||0}));
     glowPools=sbx.glowPools.map(([r,c])=>({row:r,col:c,routes:[],splash:0})); puffballs=sbx.puffballs.map(([r,c])=>({row:r,col:c,regrow:0})); myceliums=sbx.myceliums.map(([r,c])=>({row:r,col:c}));
@@ -8148,7 +8590,6 @@ function sbxDraw(){
       (sbxR.glowPools||[]).forEach(n=>n.routes.forEach(wp=>dash(wp,'rgba(143,233,255,.85)')));
       (sbxR.crabNests||[]).forEach(n=>n.routes.forEach(wp=>dash(wp,'rgba(255,150,110,.85)')));
       (sbxR.scorpNests||[]).forEach(n=>n.routes.forEach(wp=>dash(wp,'rgba(214,170,80,.85)')));
-      (sbxR.mirages||[]).forEach(n=>n.routes.forEach(wp=>dash(wp,'rgba(235,110,100,.75)')));
       // every other enemy spawner (graves, graveyards, crypts, houses, jack o' lanterns, bones, sewers, glowshroom houses):
       // what comes out walks to the closest bit of road and follows it to the base, just as in the game (roadFrom)
       const polys=[].concat(...sbxR.groups).map(wp=>wp.map(p=>Object.assign(pt(p),{jump:!!p[2]})));
@@ -8161,7 +8602,7 @@ function sbxDraw(){
       const spawners=[].concat(sbx.graves.map(ctr),sbx.openGraves.map(ctr),sbx.bones.map(ctr),sbx.jacks.map(ctr),sbx.sewers.map(ctr),
         sbx.graveyards.map(([r,c,d])=>{ const o={d:[0,1.2],u:[0,-1.2],l:[-1.2,0],r:[1.2,0]}[d]||[0,1.2]; return [(c+1+o[0])*S,(r+1+o[1])*S]; }),
         sbx.crypts.map(([r,c,d])=>d==='d'?[c*S+S/2,(r+2)*S+4]:[(c+2)*S+4,r*S+S*0.7]),
-        sbx.houses.map(([r,c])=>[(c+1)*S,(r+2)*S+4]), sbx.pyramids.map(([r,c])=>[(c+1)*S,(r+2)*S+4]),
+        sbx.houses.map(([r,c])=>[(c+1)*S,(r+2)*S+4]), sbx.pyramids.map(([r,c])=>[(c+1)*S,(r+2)*S+4]), sbx.ancientRuins.map(([r,c])=>[(c+1)*S,(r+2)*S-4]),
         sbx.shroomHouses.map(([r,c])=>[c*S+S,r*S+2*S-4]));
       spawners.forEach(([x,y])=>{ const R=fromHere(x,y); if(!R)return;
         ctx.save(); ctx.strokeStyle='rgba(205,175,255,.85)'; ctx.lineWidth=2; ctx.setLineDash([6,6]); ctx.lineDashOffset=-sbxFrame*0.5;
@@ -8176,7 +8617,7 @@ function sbxDraw(){
   } finally {
     biomeTiles=keepBiomes;
     ({ctx,CELL,COLS,ROWS,CW,CH,paths,path,pathSet,pathCells,lake,grove,trees,sewers,lab,theme,themeB,splitEdge,
-      terrainCache,forestPathIdx,forestIdxs,denPoints,nestPts,webs,bridges,webPaths,bigBushes,queens,webWalls,cocoons,eggSacs,boneHeaps,ruins,silkBridges,tunnels,piers,lakeExitPts,lakeSpawnPts,frameCount,extraBases,hiddenPaths,graves,graveyards,crypts,houses,pyramids,pumpkins,jacks,barns,thornPaths,sandPaths,oldPaths,quicksands,oases,totems,scorpNests,mirages,mirageFoes,corns,wells,candles,openGraves,shroomPaths,shroomHouses,corpses,glowPools,puffballs,myceliums,crabNests,beachBalls,lavaSpawnPts,lavaExitPts,magmaCracks,lavaPools}=saved);
+      terrainCache,forestPathIdx,forestIdxs,denPoints,nestPts,webs,bridges,webPaths,bigBushes,queens,webWalls,cocoons,eggSacs,boneHeaps,ruins,silkBridges,tunnels,piers,lakeExitPts,lakeSpawnPts,frameCount,extraBases,hiddenPaths,graves,graveyards,crypts,houses,pyramids,pumpkins,jacks,barns,thornPaths,sandPaths,oldPaths,quicksands,oases,totems,scorpNests,mirageFoes,ancientRuins,sarcophagi,corns,wells,candles,openGraves,shroomPaths,shroomHouses,corpses,glowPools,puffballs,myceliums,crabNests,beachBalls,lavaSpawnPts,lavaExitPts,magmaCracks,lavaPools}=saved);
   }
 }
 // night or bright: by default the grass decides (Glowshroom Valley grass is night), the switch overrides it and is kept in the level code
@@ -8220,9 +8661,10 @@ function sbxSetOrient(o){
   const C=SBX_SIZES[o];
   const keep=arr=>arr.filter(([r,c])=>r<C.ROWS&&c<C.COLS);
   sbx.orient=o; sbx.COLS=C.COLS; sbx.ROWS=C.ROWS;
-  ['path','spawns','bases','trees','lake','lakeSpawns','forest','sewers','spiderDens','nests','webs','solidWebs','bridges','webPaths','bushes','webWalls','cocoons','eggSacs','bones','ruins','silkBridges','tunnelIns','tunnelOuts','graves','pumpkins','jacks','thornPaths','sandPaths','oldPaths','quicksands','oases','totems','scorpNests','mirages','corns','wells','candles','openGraves','biomes','shroomPaths','corpses','glowPools','puffballs','myceliums','seas','lavas','lavaSpawns','magmaCracks','crabNests','beachBalls'].forEach(k=>sbx[k]=keep(sbx[k]));
+  ['path','spawns','bases','trees','lake','lakeSpawns','forest','sewers','spiderDens','nests','webs','solidWebs','bridges','webPaths','bushes','webWalls','cocoons','eggSacs','bones','ruins','silkBridges','tunnelIns','tunnelOuts','graves','pumpkins','jacks','thornPaths','sandPaths','oldPaths','quicksands','oases','totems','scorpNests','corns','wells','candles','openGraves','biomes','shroomPaths','corpses','glowPools','puffballs','myceliums','seas','lavas','lavaSpawns','magmaCracks','crabNests','beachBalls'].forEach(k=>sbx[k]=keep(sbx[k]));
   sbx.shroomHouses=sbx.shroomHouses.filter(([r,c])=>r+2<=C.ROWS&&c+2<=C.COLS);
   sbx.graveyards=sbx.graveyards.filter(([r,c])=>r+2<=C.ROWS&&c+2<=C.COLS); sbx.houses=sbx.houses.filter(([r,c])=>r+2<=C.ROWS&&c+2<=C.COLS); sbx.pyramids=sbx.pyramids.filter(([r,c])=>r+2<=C.ROWS&&c+2<=C.COLS); sbx.oases=sbx.oases.filter(([r,c])=>r+2<=C.ROWS&&c+2<=C.COLS); sbx.barns=sbx.barns.filter(([r,c,d])=>d==='d'?r+3<=C.ROWS&&c+2<=C.COLS:r+2<=C.ROWS&&c+3<=C.COLS); sbx.crypts=sbx.crypts.filter(([r,c,d])=>d==='d'?r+2<=C.ROWS&&c<C.COLS:r<C.ROWS&&c+2<=C.COLS);
+  sbx.ancientRuins=sbx.ancientRuins.filter(([r,c])=>r+2<=C.ROWS&&c+2<=C.COLS); sbx.sarcophagi=sbx.sarcophagi.filter(([r,c])=>r+3<=C.ROWS&&c+2<=C.COLS);
   sbx.bigBushes=sbx.bigBushes.filter(([r,c])=>r+2<=C.ROWS&&c+2<=C.COLS); sbx.queens=sbx.queens.filter(([r,c])=>r+4<=C.ROWS&&c+3<=C.COLS);
   sbxRender();
 }
@@ -8250,7 +8692,7 @@ function sbxParse(d){
     const n=sbxFix({orient:d.orient,COLS:d.COLS,ROWS:d.ROWS,ground:d.ground,night:typeof d.night==='boolean'?d.night:null,path:d.road||[],spawns:d.spawns||[],bases:d.bases||[],base:d.base,
       trees:d.trees||[],lake:d.lake||[],lakeSpawns:d.lakeSpawns||[],forest:d.forest||[],spiderDen:d.spiderDen||null,spiderDens:d.spiderDens||[],
       nests:d.spiderNests||[],webs:d.webs||[],solidWebs:d.solidWebs||[],bridges:d.bridges||[],webPaths:d.webPaths||[],bushes:d.bushes||[],bigBushes:d.bigBushes||[],queens:d.queens||[],webWalls:d.webWalls||[],cocoons:d.cocoons||[],eggSacs:d.eggSacs||[],bones:d.bones||[],ruins:d.ruins||[],silkBridges:d.silkBridges||[],
-      tunnelIns:d.tunnelIns||[],tunnelOuts:d.tunnelOuts||[],sewers:d.sewers||[],graves:d.graves||[],graveyards:d.graveyards||[],crypts:d.crypts||[],houses:d.houses||[],pyramids:d.pyramids||[],pumpkins:d.pumpkins||[],jacks:d.jacks||[],barns:d.barns||[],thornPaths:d.thornPaths||[],sandPaths:d.sandPaths||[],oldPaths:d.oldPaths||[],quicksands:d.quicksands||[],oases:d.oases||[],totems:d.totems||[],scorpNests:d.scorpNests||[],mirages:d.mirages||[],corns:d.corns||[],wells:d.wells||[],candles:d.candles||[],openGraves:d.openGraves||[],shroomPaths:d.shroomPaths||[],shroomHouses:d.shroomHouses||[],corpses:d.corpses||[],glowPools:d.glowPools||[],puffballs:d.puffballs||[],biomes:(d.biomes||[]).filter(b=>Array.isArray(b)&&biomeById(b[2])),myceliums:d.myceliums||[],seas:d.seas||[],lavas:d.lavas||[],lavaSpawns:d.lavaSpawns||[],magmaCracks:d.magmaCracks||[],crabNests:d.crabNests||[],beachBalls:d.beachBalls||[]});
+      tunnelIns:d.tunnelIns||[],tunnelOuts:d.tunnelOuts||[],sewers:d.sewers||[],graves:d.graves||[],graveyards:d.graveyards||[],crypts:d.crypts||[],houses:d.houses||[],pyramids:d.pyramids||[],pumpkins:d.pumpkins||[],jacks:d.jacks||[],barns:d.barns||[],thornPaths:d.thornPaths||[],sandPaths:d.sandPaths||[],oldPaths:d.oldPaths||[],quicksands:d.quicksands||[],oases:d.oases||[],totems:d.totems||[],scorpNests:d.scorpNests||[],ancientRuins:d.ancientRuins||[],sarcophagi:d.sarcophagi||[],corns:d.corns||[],wells:d.wells||[],candles:d.candles||[],openGraves:d.openGraves||[],shroomPaths:d.shroomPaths||[],shroomHouses:d.shroomHouses||[],corpses:d.corpses||[],glowPools:d.glowPools||[],puffballs:d.puffballs||[],biomes:(d.biomes||[]).filter(b=>Array.isArray(b)&&biomeById(b[2])),myceliums:d.myceliums||[],seas:d.seas||[],lavas:d.lavas||[],lavaSpawns:d.lavaSpawns||[],magmaCracks:d.magmaCracks||[],crabNests:d.crabNests||[],beachBalls:d.beachBalls||[]});
     if(!n.path.length&&Array.isArray(d.paths)){        // older code: rebuild the road from its waypoints
       d.paths.forEach(wp=>{ for(let i=0;i<wp.length-1;i++){ const [r1,c1]=wp[i],[r2,c2]=wp[i+1], m=Math.abs(r2-r1)+Math.abs(c2-c1);
         for(let k=0;k<=m;k++){ const p=[r1+Math.sign(r2-r1)*k,c1+Math.sign(c2-c1)*k]; if(!sHas(n.path,p[0],p[1]))n.path.push(p);} } });
@@ -8283,7 +8725,7 @@ function sbxLayout(R){
     lake:sbx.lake,keepLake:true,sewers:sbx.sewers,treesAt:sbx.trees,grove:sbx.forest,extraRoad:sbx.path.concat(sbx.bridges,sbx.silkBridges),bases:sbx.bases,
     bridges:sbx.bridges,webPaths:sbx.webPaths,bushes:sbx.bushes,bigBushes:sbx.bigBushes,queens:sbx.queens,webWalls:sbx.webWalls,cocoons:sbx.cocoons,
     eggSacs:R.eggs,bones:sbx.bones,ruins:sbx.ruins,silkBridges:sbx.silkBridges,graves:sbx.graves,graveyards:sbx.graveyards,crypts:sbx.crypts,houses:sbx.houses,pyramids:sbx.pyramids,pumpkins:sbx.pumpkins,jacks:sbx.jacks,barns:sbx.barns,thornPaths:sbx.thornPaths,sandPaths:sbx.sandPaths,oldPaths:sbx.oldPaths,quicksands:sbx.quicksands,oases:sbx.oases,totems:sbx.totems,
-    corns:sbx.corns,wells:R.wells||[],candles:sbx.candles,openGraves:sbx.openGraves,shroomPaths:sbx.shroomPaths,shroomHouses:sbx.shroomHouses,corpses:sbx.corpses,glowPools:R.glowPools||[],puffballs:sbx.puffballs,myceliums:sbx.myceliums,biomes:sbx.biomes,seas:sbx.seas,lavas:sbx.lavas,lavaSpawns:sbx.lavaSpawns,lavaExits:(R.lavaExits||[]).map(e=>({exit:e.exit,routes:e.routes})),magmaCracks:sbx.magmaCracks,crabNests:R.crabNests||[],scorpNests:R.scorpNests||[],mirages:R.mirages||[],beachBalls:sbx.beachBalls,
+    corns:sbx.corns,wells:R.wells||[],candles:sbx.candles,openGraves:sbx.openGraves,shroomPaths:sbx.shroomPaths,shroomHouses:sbx.shroomHouses,corpses:sbx.corpses,glowPools:R.glowPools||[],puffballs:sbx.puffballs,myceliums:sbx.myceliums,biomes:sbx.biomes,seas:sbx.seas,lavas:sbx.lavas,lavaSpawns:sbx.lavaSpawns,lavaExits:(R.lavaExits||[]).map(e=>({exit:e.exit,routes:e.routes})),magmaCracks:sbx.magmaCracks,crabNests:R.crabNests||[],scorpNests:R.scorpNests||[],ancientRuins:sbx.ancientRuins,sarcophagi:sbx.sarcophagi,beachBalls:sbx.beachBalls,
     tunnels:sbx.tunnelIns.map((tin,i)=>({in:tin,out:sbx.tunnelOuts[i]})).filter(t=>t.out),
     lakeSpawns:sbx.lakeSpawns,lakeExits:R.lakeExits.map(e=>({exit:e.exit,routes:e.routes}))};
   if(R.spiderRoutes.length){ L.forestPaths=R.spiderRoutes; L.forestHidden=true;
@@ -8612,7 +9054,8 @@ function startGame(){
   quicksands=(L.quicksands||[]).map(([r,c])=>({row:r,col:c})); oases=(L.oases||[]).map(([r,c])=>({row:r,col:c}));
   totems=(L.totems||[]).map(([r,c])=>({row:r,col:c,storm:0,next:Math.round((STORM_GAP[0]+Math.random()*(STORM_GAP[1]-STORM_GAP[0]))*0.6)}));
   scorpNests=(L.scorpNests||[]).map(k=>Array.isArray(k)?{row:k[0],col:k[1],routes:[],peek:0}:{row:k.at[0],col:k.at[1],routes:k.routes.map(wp=>wp.map(toPt)),peek:0});
-  mirages=(L.mirages||[]).map(k=>Array.isArray(k)?{row:k[0],col:k[1],routes:[],glow:0,next:0}:{row:k.at[0],col:k.at[1],routes:k.routes.map(wp=>wp.map(toPt)),glow:0,next:240+Math.round(Math.random()*360)});
+  ancientRuins=(L.ancientRuins||[]).map(([r,c])=>({row:r,col:c,glow:0})); ruinNext=RUIN_FIRST[0]+Math.floor(Math.random()*(RUIN_FIRST[1]-RUIN_FIRST[0]));
+  sarcophagi=(L.sarcophagi||[]).map(([r,c])=>({row:r,col:c,open:0})); sarcCalls=[]; sarcWave=0;
   beachBalls=(L.beachBalls||[]).map(([r,c])=>({row:r,col:c})); ballPops=[];
   lakeWave=(lvDef&&lvDef.lakeWave)||0; lakeNext=0; wellWave=(lvDef&&lvDef.wellWave!=null)?lvDef.wellWave:3; bonesWave=(lvDef&&lvDef.bonesWave)||0;
   if(lvDef&&lvDef.trees)placeTrees(lvDef.trees);
@@ -8643,7 +9086,7 @@ function startGame(){
   gold=lv.startGold+goldBoost; lives=lv.lives; wave=0;
   towers=[]; enemies=[]; projectiles=[]; selectedType=null; preview=null;
   waveActive=false; waveSpawnDone=true; gameOver=false; nextWaveIn=0; waveInfo={};
-  meteors=[]; allies=[]; poison=[]; bolts=[]; chaosT=0; fireDrops=[]; worms=[]; wormEats=0; tumbleRolls=[]; breezeT=0; breezeFx=0; mirageFoes=[]; scorpNext=0; powerCd={}; armed=null; arrowTarget=null; bushes=[]; cars=[]; carShots=[]; rockets=[]; sparks=[]; motes=[]; fx=[]; shake=0; hurtFlash=0; guards=[]; lakeNext=0; thiefKills=0; timeFx=0; labUsed=0;
+  meteors=[]; allies=[]; poison=[]; bolts=[]; chaosT=0; fireDrops=[]; worms=[]; wormEats=0; tumbleRolls=[]; breezeT=0; breezeFx=0; mirageFoes=[]; mirageHaze=0; mirageWaveDone=0; mirageCue=0; phRises=[]; phStones=[]; phBolts=[]; phStrikes=[]; phFalls=[]; scorpNext=0; powerCd={}; armed=null; arrowTarget=null; bushes=[]; cars=[]; carShots=[]; rockets=[]; sparks=[]; motes=[]; fx=[]; shake=0; hurtFlash=0; guards=[]; lakeNext=0; thiefKills=0; timeFx=0; labUsed=0;
   bushes=(L.bushes||[]).map(([r,c])=>({row:r,col:c}));
   if(!bushes.length&&lvDef&&(lvDef.bushes||(lvDef.waves||[]).some(w=>w.some(g=>ENEMIES[g.type]&&ENEMIES[g.type].steals))))placeBushes();
   paused=false; selectedTower=null;
@@ -8704,7 +9147,9 @@ function cellFree(row,col){
   if(graveyards.some(g=>row>=g.row&&row<g.row+2&&col>=g.col&&col<g.col+2))return false;
   if(houses.concat(pyramids,oases).some(h=>row>=h.row&&row<h.row+2&&col>=h.col&&col<h.col+2))return false;
   if(pumpkins.some(k=>k.row===row&&k.col===col)||jacks.some(k=>!k.risen&&k.row===row&&k.col===col))return false;
-  if([corns,wells,candles,openGraves,corpses,glowPools,puffballs,crabNests,beachBalls,totems,scorpNests,mirages].some(a=>a.some(k=>k.row===row&&k.col===col)))return false;
+  if([corns,wells,candles,openGraves,corpses,glowPools,puffballs,crabNests,beachBalls,totems,scorpNests].some(a=>a.some(k=>k.row===row&&k.col===col)))return false;
+  if(ancientRuins.some(h=>row>=h.row&&row<h.row+2&&col>=h.col&&col<h.col+2))return false;
+  if(sarcophagi.some(h=>row>=h.row&&row<h.row+3&&col>=h.col&&col<h.col+2))return false;
   if(shroomHouses.some(h=>row>=h.row&&row<h.row+2&&col>=h.col&&col<h.col+2))return false;
   if(barns.some(b=>{ const v=b.dir==='d'; return row>=b.row&&row<b.row+(v?3:2)&&col>=b.col&&col<b.col+(v?2:3); }))return false;
   if(crypts.some(k=>{ const v=k.dir==='d'; return row>=k.row&&row<k.row+(v?2:1)&&col>=k.col&&col<k.col+(v?1:2); }))return false;
@@ -8881,7 +9326,7 @@ function waveTimeline(blocks){
   const events=[], marks=[], acts=[]; let t=0, pend=0;
   (blocks||[]).forEach(b=>{
     if(b&&b.wait!=null){ pend=Math.max(0,+b.wait||0); marks.push({start:t,end:t+pend}); return; }
-    if(b&&(b.house!=null||b.fungi!=null)){ t+=pend; pend=0; acts.push({t,house:b.house,fungi:b.fungi}); marks.push({start:t,end:t}); return; }
+    if(b&&(b.house!=null||b.fungi!=null||b.mirage!=null)){ t+=pend; pend=0; acts.push({t,house:b.house,fungi:b.fungi,mirage:b.mirage}); marks.push({start:t,end:t}); return; }
     const n=Math.max(0,Math.round(+(b&&b.count)||0)), ev=Math.max(0.1,+(b&&b.every)||0.5);
     if(!b||!ENEMIES[b.type]||!n){ marks.push(null); return; }
     t+=pend; for(let i=0;i<n;i++)events.push({t:t+i*ev,type:b.type});
@@ -8897,9 +9342,10 @@ function cleanWaveScript(ws){
     if(b.wait!=null)return {wait:Math.min(120,Math.max(0,Math.round((+b.wait||0)*10)/10))};
     if(b.house!=null)return {house:Math.min(99,Math.max(1,Math.round(+b.house||1)))};
     if(b.fungi!=null)return {fungi:Math.min(99,Math.max(1,Math.round(+b.fungi||1)))};
+    if(b.mirage!=null)return {mirage:Math.min(12,Math.max(1,Math.round(+b.mirage||MIRAGE_DEFAULT)))};
     const type=b.type||b.enemy; if(!ENEMIES[type])return null;
     return {type,count:Math.min(200,Math.max(1,Math.round(+b.count||1))),every:Math.min(10,Math.max(0.1,Math.round((+b.every||0.5)*10)/10))};
-  }).filter(Boolean)).filter(w=>w.some(b=>b.type||b.house||b.fungi));
+  }).filter(Boolean)).filter(w=>w.some(b=>b.type||b.house||b.fungi||b.mirage));
   return out.length?out:null;
 }
 function spawnWave(){
@@ -8932,7 +9378,8 @@ function spawnWave(){
       el+=dt/1000;
       while(k<evs.length&&evs[k].t<=el){ const e=makeEnemy(evs[k].type,roadFor(k)); e.waveNo=myWave; wi.spawned++; enemies.push(e); k++; }
       while(ka<acts.length&&acts[ka].t<=el){ const a=acts[ka++];          // House and FungiHouse blocks: that house goes off now
-        if(a.house!=null){ const h=houses[a.house-1]; if(h&&!h.broken)burstHouse(h,myWave,0); }
+        if(a.mirage!=null)mirageEvent(a.mirage);
+        else if(a.house!=null){ const h=houses[a.house-1]; if(h&&!h.broken)burstHouse(h,myWave,0); }
         else { const h=shroomHouses[a.fungi-1]; if(h)fungiRelease(h,myWave); } }
       if(k>=evs.length&&ka>=acts.length){ clearInterval(myIv); spawnIvs=spawnIvs.filter(x=>x!==myIv); wi.spawnDone=true; waveSpawnDone=spawnIvs.length===0; }
     };
@@ -9145,6 +9592,7 @@ function update(){
       if(e.type==='headlessrider')riderDown(e);
       if(e.type==='magmatitan')titanDown(e);
       if(e.type==='spiderqueen')queenDown(e);
+      if(e.type==='pharaoh')pharaohDown(e);
       if(e.type==='lavaslime')lavaSplat(e);
       if(e.reborn)rebirth(e);
       if(beachBalls.length)beachBallNear(e.x,e.y,CELL*5);
@@ -9298,7 +9746,7 @@ function update(){
     if(wi.done||!wi.spawnDone||wi.spawned<wi.total)continue;
     if(!enemies.some(e=>e.waveNo===+n)){ wi.done=true; const bonus=20+(+n)*5;
       setMsg(t('waveCleared').replace('{n}',n).replace('{g}',bonus)); gold+=bonus; updateHud(); } }
-  if(waveActive && spawnIvs.length===0 && !enemies.some(e=>!e.nestborn) && !huskThrows.length && pendingForest<=0 && Object.values(waveInfo).every(w=>w.spawned>=w.total)){
+  if(waveActive && spawnIvs.length===0 && !enemies.some(e=>!e.nestborn) && !huskThrows.length && !phFalls.length && pendingForest<=0 && Object.values(waveInfo).every(w=>w.spawned>=w.total)){
     waveActive=false;
     if(wave>=totalWaves) return endGame(true);
     nextWaveIn=108;                       // 4s breather, then it rolls on by itself
@@ -12934,6 +13382,7 @@ function draw(){
       ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(e.x,e.y+rad*0.6,R,0,Math.PI*2); ctx.fill(); }
     shadeOn(e.x,e.y+bob,rad*1.5); ctx.save(); ctx.translate(e.x,e.y+bob);
     if(e.sink>0){ const q=1-e.sink/(e.sinkMax||QS_SINK); ctx.beginPath(); ctx.rect(-80,-120,160,120+rad*0.55); ctx.clip(); ctx.translate(0,q*rad*2.6); }   // sinking into the quicksand
+    if(e.rise>0){ const q=e.rise/60; ctx.beginPath(); ctx.rect(-80,-140,160,140+rad*0.55); ctx.clip(); ctx.translate(0,q*rad*2.6); }   // a mummy rising out of the sand
     ctx.fillStyle='rgba(0,0,0,.2)';
     ctx.beginPath();ctx.ellipse(0,rad*0.85,rad*0.85,rad*0.32,0,0,Math.PI*2);ctx.fill();
     if(lift)ctx.translate(0,-lift);
@@ -12942,7 +13391,13 @@ function draw(){
     const step=Math.sin(frameCount*0.28+idx)*2.4;
     const hc=HSTYLE?hCostumeKind(e):null;           // Halloween style: the ordinary soldiers come in costume
 
-    if(e.type==='spiderqueen'){
+    if(e.type==='pharaoh'){
+      const pose={cast:e.cast>0?1-e.cast/PHARAOH.castFrames:0,slam:e.slam>0?1-e.slam/PHARAOH.slamFrames:0,roar:e.roar>0?1-e.roar/PHARAOH.roarFrames:0,squash:e.squash>0?1-e.squash/PHARAOH.squashFrames:0};
+      if(e.emerge&&e.emerge.f<PHARAOH.open)ctx.globalAlpha=Math.max(0.15,e.emerge.f/PHARAOH.open);
+      drawPharaohShape(ctx,rad,base,frameCount+idx*7,(e.frozen>0||e.held>0)?0:step,pose); ctx.globalAlpha=1;
+    } else if(e.type==='mummy'){
+      drawMummyShape(ctx,rad,base,(e.frozen>0||e.held>0)?0:step);
+    } else if(e.type==='spiderqueen'){
       drawQueenBossShape(ctx,rad,base,frameCount+idx*7,e.stomp>0,e.chomp||0);
     } else if(e.type==='spiderling'){
       drawSpiderShape(ctx,rad,base,false,(e.frozen>0||e.held>0)?0:frameCount*0.6+idx);
@@ -13157,7 +13612,7 @@ function draw(){
       ctx.fillStyle=e.shieldCd>0?'#7a6f50':'#d8c37a';
       ctx.fillRect(e.x-14,e.y+bob-rad-19,28*(e.shield/e.maxShield),3);
     }
-    const bw=e.boss?54:24, by=e.type==='grassmer'?e.y+bob-rad*1.85-10:(e.type==='tumormother'?e.y+bob-rad*1.35-10-lift:(e.type==='zombiehusk'||e.type==='headlessrider'||e.type==='magmatitan'||e.type==='spiderqueen'?e.y+bob-rad*1.45-10:e.y+bob-rad-13-(e.flies?rad*0.8:0)));   // clear the Grassmer's crown (and a phoenix up in the air)
+    const bw=e.boss?54:24, by=e.type==='pharaoh'?e.y+bob-rad*2.6-10:e.type==='grassmer'?e.y+bob-rad*1.85-10:(e.type==='tumormother'?e.y+bob-rad*1.35-10-lift:(e.type==='zombiehusk'||e.type==='headlessrider'||e.type==='magmatitan'||e.type==='spiderqueen'?e.y+bob-rad*1.45-10:e.y+bob-rad-13-(e.flies?rad*0.8:0)));   // clear the Grassmer's crown (and a phoenix up in the air)
     const frac=Math.max(0,e.hp/e.maxHp), bh=e.boss?7:4.5;
     if(e.boss||frac<0.999){                       // untouched enemies keep a clean silhouette
       ctx.fillStyle='rgba(20,22,16,.85)';
@@ -13182,7 +13637,7 @@ function draw(){
   drawFx();
   drawAmbience();
   drawMirageFoes(); drawStorms();
-  drawWorms();
+  drawWorms(); drawPharaohFx(); drawMirageHaze();
   drawChaos();
   if(hurtFlash>0){
     const hg=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*0.3,CW/2,CH/2,Math.max(CW,CH)*0.72);
