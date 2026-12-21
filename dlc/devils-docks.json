@@ -1,0 +1,10 @@
+{
+ "fireAtWillDLC": 1,
+ "id": "devils-docks",
+ "name": "Devil's Docks",
+ "author": "foma",
+ "version": "0.1",
+ "description": "The Devil's Docks: misty shallow waters north-east of the Deserts, with small dark islands scattered across them, a level on each. Adds the Dock block to the Sandbox. Levels are coming soon.",
+ "map": "docks",
+ "levels": []
+}
