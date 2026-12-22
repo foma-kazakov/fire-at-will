@@ -214,6 +214,9 @@
   .dlcCard h3{font-family:'Bungee','Russo One',sans-serif;font-size:1.05rem;margin:0 0 2px;}
   .dlcCard .dlcMeta{font-size:.78rem;opacity:.75;}
   .dlcCard p{font-size:.84rem;margin:6px 0;}
+  .dlcCard.withCover{display:flex;gap:14px;align-items:flex-start;}
+  .dlcCover{width:120px;height:160px;flex:none;border:3px solid var(--ink);border-radius:8px;box-shadow:3px 4px 0 rgba(0,0,0,.35);background:#222;transform:rotate(-1.5deg);}
+  .dlcBody{flex:1;min-width:0;}
   .dlcLevels{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
   .dlcLevels .toolBtn{font-size:.82rem;background-color:var(--paper);}
   .dlcLevels .toolBtn.done{background:#9fce7e;}
@@ -9169,6 +9172,167 @@ async function dlcRefreshFolder(){
   if(document.getElementById('mapScreen').classList.contains('active'))buildMap();
   refreshStyle();
 }
+/* ---------- DLC covers ----------
+   Every DLC gets box art on its card, drawn with the game's own sprites. Known packs have their own scene;
+   any other pack gets a field cover in the colours of its first level, with its name on it. */
+const DLC_COVER_W=120, DLC_COVER_H=160;
+function dlcCoverSprite(g,x,y,s,fn){ g.save(); g.translate(x,y); g.scale(s,s); fn(g); g.restore(); }
+function dlcCoverCtx(g,fn){ const old=ctx; ctx=g; try{ fn(); }finally{ ctx=old; } }   // sprites that paint on the game's ctx
+function dlcCoverRand(seed){ let s=seed>>>0||1; return ()=>((s=(s*1664525+1013904223)>>>0)/4294967296); }
+function dlcCoverSky(g,stops){ const gr=g.createLinearGradient(0,0,0,DLC_COVER_H); stops.forEach(([p,c])=>gr.addColorStop(p,c)); g.fillStyle=gr; g.fillRect(0,0,DLC_COVER_W,DLC_COVER_H); }
+function dlcCoverGlow(g,x,y,r,col){ const gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,col); gr.addColorStop(1,col.replace(/[\d.]+\)$/,'0)'));
+  g.fillStyle=gr; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); }
+function dlcCoverStars(g,n,seed,maxY,col){ const r=dlcCoverRand(seed); g.fillStyle=col;
+  for(let i=0;i<n;i++){ const x=r()*DLC_COVER_W, y=r()*maxY, s=r()<0.15?1.1:0.55; g.globalAlpha=0.4+r()*0.6; g.fillRect(x,y,s,s); } g.globalAlpha=1; }
+function dlcCoverHill(g,y0,amp,col,seed){ const r=dlcCoverRand(seed); g.fillStyle=col; g.beginPath(); g.moveTo(0,DLC_COVER_H); g.lineTo(0,y0);
+  const p=[r(),r(),r(),r()]; for(let x=0;x<=DLC_COVER_W;x+=4)g.lineTo(x,y0-amp*(Math.sin(x*0.045+p[0]*6)*0.6+Math.sin(x*0.11+p[1]*6)*0.4));
+  g.lineTo(DLC_COVER_W,DLC_COVER_H); g.closePath(); g.fill(); }
+function dlcCoverBat(g,x,y,s,flap){ g.save(); g.translate(x,y); g.scale(s,s); g.fillStyle='#120b16'; g.beginPath(); g.moveTo(0,0);
+  g.quadraticCurveTo(-4,-3-flap,-9,-1-flap); g.quadraticCurveTo(-7,0,-7.5,2); g.quadraticCurveTo(-5,0.5,-4,2.5); g.quadraticCurveTo(-2,1,0,3);
+  g.quadraticCurveTo(2,1,4,2.5); g.quadraticCurveTo(5,0.5,7.5,2); g.quadraticCurveTo(7,0,9,-1-flap); g.quadraticCurveTo(4,-3-flap,0,0); g.fill();
+  g.beginPath(); g.arc(0,0.6,1.5,0,Math.PI*2); g.fill(); g.restore(); }
+// the title band at the top: the pack's name in the game's lettering, shrunk to fit
+function dlcCoverTitle(g,name,fill,glow){
+  const words=String(name).toUpperCase().split(/\s+/), lines=words.length>1&&String(name).length>10?[words.slice(0,Math.ceil(words.length/2)).join(' '),words.slice(Math.ceil(words.length/2)).join(' ')]:[words.join(' ')];
+  g.save(); g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round';
+  lines.forEach((ln,i)=>{ let fs=lines.length>1?15:17; g.font=fs+"px 'Bungee','Russo One',sans-serif";
+    while(g.measureText(ln).width>DLC_COVER_W-14&&fs>7){ fs-=0.5; g.font=fs+"px 'Bungee','Russo One',sans-serif"; }
+    const y=16+i*16;
+    if(glow){ g.shadowColor=glow; g.shadowBlur=8; }
+    g.strokeStyle='#1d140c'; g.lineWidth=4; g.strokeText(ln,DLC_COVER_W/2,y); g.shadowBlur=0;
+    g.fillStyle=fill; g.fillText(ln,DLC_COVER_W/2,y); });
+  g.restore();
+}
+function dlcCoverRibbon(g,text,col){
+  g.save(); g.font="7px 'Bungee','Russo One',sans-serif"; g.textAlign='center'; g.textBaseline='middle';
+  const w=g.measureText(text).width+12, x=DLC_COVER_W/2, y=DLC_COVER_H-9;
+  g.fillStyle=col; g.strokeStyle='#1d140c'; g.lineWidth=1.5; g.beginPath(); g.roundRect?g.roundRect(x-w/2,y-6,w,12,3):g.rect(x-w/2,y-6,w,12); g.fill(); g.stroke();
+  g.fillStyle='#fff6e0'; g.fillText(text,x,y+0.5); g.restore();
+}
+const DLC_COVERS={
+  halloween(g){
+    dlcCoverSky(g,[[0,'#2a1436'],[0.45,'#6b2a3e'],[0.75,'#c2582a'],[1,'#3a1a14']]);
+    dlcCoverStars(g,40,7,70,'#ffe9c8');
+    dlcCoverGlow(g,84,58,38,'rgba(255,214,150,.45)');
+    g.fillStyle='#f6e3b4'; g.beginPath(); g.arc(84,58,17,0,Math.PI*2); g.fill();
+    g.fillStyle='rgba(190,150,100,.35)'; [[78,53,3.5],[90,62,2.6],[86,50,1.8]].forEach(([x,y,r])=>{ g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); });
+    [[30,50,0.9,1],[44,40,0.7,-1],[100,86,0.8,2],[70,36,0.55,0]].forEach(([x,y,s,f])=>dlcCoverBat(g,x,y,s,f));
+    dlcCoverHill(g,104,7,'#2b1a24',3);
+    dlcCoverSprite(g,94,104,1.5,c=>drawGraveTree(c,'cypress',0));
+    dlcCoverSprite(g,22,108,1.9,c=>drawGraveTree(c,'deadtree',0));
+    dlcCoverHill(g,122,4,'#3b2a20',9);
+    g.fillStyle='#5a3f26'; g.beginPath(); g.moveTo(52,DLC_COVER_H); g.quadraticCurveTo(58,136,64,122); g.lineTo(70,122); g.quadraticCurveTo(70,138,82,DLC_COVER_H); g.fill();
+    dlcCoverCtx(g,()=>{ drawGrave(42,118,3,false); drawGrave(90,120,8,false); drawGrave(66,112,5,false);
+      [[28,142,1.7,0,1],[96,146,1.5,2,1],[72,150,1.1,1,0]].forEach(([x,y,sc,v,f])=>{ ctx.save(); ctx.translate(x,y); ctx.scale(sc,sc); drawPumpkin(0,0,8,v,!!f,!!f,0); ctx.restore(); }); });
+    g.fillStyle='rgba(220,200,255,.08)'; g.fillRect(0,124,DLC_COVER_W,6);
+    dlcCoverTitle(g,'Halloween','#ff9a2e','rgba(255,140,40,.9)');
+  },
+  'halloween-style'(g){
+    dlcCoverSky(g,[[0,'#1a0f24'],[0.6,'#3c1a3e'],[1,'#120a14']]);
+    dlcCoverStars(g,30,11,90,'#e8d6ff');
+    // orange and black stripes round the edge, like a sweet wrapper
+    g.save(); g.beginPath(); g.rect(0,0,DLC_COVER_W,DLC_COVER_H); g.rect(6,6,DLC_COVER_W-12,DLC_COVER_H-12); g.clip('evenodd');
+    for(let k=-DLC_COVER_H;k<DLC_COVER_W+DLC_COVER_H;k+=10){ g.fillStyle=(k/10)%2?'#1d140c':'#f08a24'; g.beginPath(); g.moveTo(k,0); g.lineTo(k+10,0); g.lineTo(k+10-DLC_COVER_H,DLC_COVER_H); g.lineTo(k-DLC_COVER_H,DLC_COVER_H); g.fill(); }
+    g.restore();
+    // a cobweb in the corner
+    g.strokeStyle='rgba(230,225,240,.45)'; g.lineWidth=0.6;
+    for(let a=0;a<=4;a++){ const an=a/4*Math.PI/2; g.beginPath(); g.moveTo(6,6); g.lineTo(6+Math.cos(an)*34,6+Math.sin(an)*34); g.stroke(); }
+    for(let r=8;r<=32;r+=8){ g.beginPath(); for(let a=0;a<=4;a++){ const an=a/4*Math.PI/2, x=6+Math.cos(an)*r, y=6+Math.sin(an)*r; a?g.quadraticCurveTo(6+Math.cos(an-Math.PI/8)*r*0.8,6+Math.sin(an-Math.PI/8)*r*0.8,x,y):g.moveTo(x,y); } g.stroke(); }
+    g.strokeStyle='rgba(230,225,240,.6)'; g.beginPath(); g.moveTo(100,6); g.lineTo(100,40); g.stroke();
+    g.fillStyle='#120b16'; g.beginPath(); g.ellipse(100,43,3,3.6,0,0,Math.PI*2); g.fill();
+    g.strokeStyle='#120b16'; g.lineWidth=0.8; [-1,1].forEach(d=>[0,2,4].forEach(o=>{ g.beginPath(); g.moveTo(100,41+o*0.8); g.quadraticCurveTo(100+d*5,38+o,100+d*6,44+o); g.stroke(); }));
+    dlcCoverGlow(g,60,104,52,'rgba(255,150,40,.5)');
+    dlcCoverCtx(g,()=>drawPumpkin(60,104,28,0,true,true,0));
+    [[26,64,0.8,1],[92,72,0.7,-1],[40,46,0.55,0]].forEach(([x,y,s,f])=>dlcCoverBat(g,x,y,s,f));
+    dlcCoverTitle(g,'Halloween Style','#ffb347','rgba(190,90,255,.9)');
+    dlcCoverRibbon(g,trText('SKIN PACK'),'#7b2fa8');
+  },
+  shroomed(g){
+    dlcCoverSky(g,[[0,'#060a1e'],[0.6,'#0f1a3c'],[1,'#1B2B52']]);
+    dlcCoverStars(g,70,21,110,'#d8ecff');
+    g.fillStyle='#dfe8ff'; g.beginPath(); g.arc(28,54,9,0,Math.PI*2); g.fill(); g.fillStyle='#0b1330'; g.beginPath(); g.arc(32,51,8,0,Math.PI*2); g.fill();
+    dlcCoverHill(g,112,6,'#14224a',5);
+    dlcCoverHill(g,128,4,'#1B2B52',13);
+    g.fillStyle='#33456F'; g.beginPath(); g.moveTo(40,DLC_COVER_H); g.quadraticCurveTo(52,140,62,128); g.lineTo(68,128); g.quadraticCurveTo(64,142,74,DLC_COVER_H); g.fill();
+    const tree=(x,y,s,k)=>{ dlcCoverSprite(g,x,y,s,c=>{ SHROOM_CAPS[k].forEach(([cx,cy,rx,ry,w,spots])=>spots.forEach(([dx,dy,r])=>{ const gx=cx+dx, gy=cy+dy;
+      const gr=c.createRadialGradient(gx,gy,0,gx,gy,r*5); gr.addColorStop(0,'rgba(127,227,255,.55)'); gr.addColorStop(1,'rgba(127,227,255,0)'); c.fillStyle=gr; c.beginPath(); c.arc(gx,gy,r*5,0,Math.PI*2); c.fill(); }));
+      drawShroomTree(c,k,0); }); };
+    tree(100,118,1.5,'glowtwin'); tree(20,124,1.3,'glowshelf'); tree(62,118,2.4,'glowcap');
+    const r=dlcCoverRand(33);
+    for(let i=0;i<26;i++){ const x=r()*DLC_COVER_W, y=50+r()*100, s=0.6+r()*1.2; dlcCoverGlow(g,x,y,s*3,'rgba(143,233,255,.5)'); g.fillStyle='#bff3ff'; g.beginPath(); g.arc(x,y,s*0.5,0,Math.PI*2); g.fill(); }
+    dlcCoverTitle(g,'Shroomed','#9fefff','rgba(90,210,255,.95)');
+  },
+  'devils-docks'(g){
+    dlcCoverSky(g,[[0,'#12060a'],[0.45,'#3a0e14'],[0.62,'#5c1a1a'],[0.63,'#1e2326'],[1,'#0b0f12']]);
+    dlcCoverStars(g,25,41,60,'#ffd0c0');
+    dlcCoverGlow(g,78,70,40,'rgba(255,70,50,.45)');
+    g.fillStyle='#d8402e'; g.beginPath(); g.arc(78,72,15,0,Math.PI*2); g.fill();
+    g.fillStyle='rgba(120,20,20,.4)'; [[73,68,3],[84,76,2.4]].forEach(([x,y,r])=>{ g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); });
+    // dark islands on the horizon
+    g.fillStyle='#151012'; [[18,100,16,8],[96,101,22,10],[58,100,8,4]].forEach(([x,y,w,h])=>{ g.beginPath(); g.moveTo(x-w,y); g.quadraticCurveTo(x-w*0.4,y-h*1.4,x,y-h); g.quadraticCurveTo(x+w*0.5,y-h*1.3,x+w,y); g.fill(); });
+    g.strokeStyle='#151012'; g.lineWidth=1.4; [[92,91],[101,92]].forEach(([x,y])=>{ g.beginPath(); g.moveTo(x,y+2); g.lineTo(x,y-9); g.stroke(); });
+    // moon on the water
+    for(let i=0;i<9;i++){ g.fillStyle='rgba(255,90,60,'+(0.5-i*0.045)+')'; g.fillRect(78-10+((i*7)%5)-i*0.3,104+i*4,20-i*1.2+((i*3)%4),1.4); }
+    g.strokeStyle='rgba(150,160,170,.18)'; g.lineWidth=0.7; for(let y=106;y<DLC_COVER_H;y+=6){ g.beginPath(); for(let x=0;x<=DLC_COVER_W;x+=6)g.lineTo(x,y+Math.sin(x*0.3+y)*0.8); g.stroke(); }
+    // a ghost ship with torn sails between the islands
+    g.fillStyle='#0e0a0c'; g.strokeStyle='#0e0a0c'; g.lineWidth=0.8;
+    g.beginPath(); g.moveTo(28,99); g.lineTo(50,99); g.lineTo(47,103); g.lineTo(31,103); g.closePath(); g.fill();
+    [[34,99,78],[43,99,82]].forEach(([x,y0,y1])=>{ g.beginPath(); g.moveTo(x,y0); g.lineTo(x,y1); g.stroke(); });
+    [[34,80,7,8],[43,84,6,7],[34,90,8,6],[43,91,6,5]].forEach(([x,y,w,h],k)=>{ g.beginPath(); g.moveTo(x-w/2,y); g.lineTo(x+w/2,y); g.lineTo(x+w/2-1,y+h-1.5); g.lineTo(x+w/4,y+h-3); g.lineTo(x,y+h); g.lineTo(x-w/3,y+h-2); g.lineTo(x-w/2+0.5,y+h); g.closePath(); g.fill(); });
+    g.fillStyle='#d8402e'; g.beginPath(); g.moveTo(43,82); g.lineTo(48,80.5); g.lineTo(43,79.5); g.fill();
+    // mist drifting low over the water
+    const r=dlcCoverRand(55);
+    for(let i=0;i<14;i++){ const x=r()*DLC_COVER_W, y=92+r()*60, w=18+r()*26; const gr=g.createRadialGradient(x,y,0,x,y,w);
+      gr.addColorStop(0,'rgba(190,190,200,.16)'); gr.addColorStop(1,'rgba(190,190,200,0)'); g.fillStyle=gr; g.beginPath(); g.ellipse(x,y,w,w*0.3,0,0,Math.PI*2); g.fill(); }
+    // the pier coming out of the bottom-left corner, narrowing into the mist
+    g.save(); g.lineJoin='round';
+    const pts=t=>({x:12+t*40,y:164-t*52,w:52*(1-t)+6});
+    for(let k=0;k<=6;k++){ const q=pts(k/6.2); g.fillStyle='#22170e'; g.strokeStyle='#120c07'; g.lineWidth=0.8;
+      [-1,1].forEach(d=>{ const pw=2.6*(1-k/8)+0.8; g.fillRect(q.x+d*q.w/2-pw/2,q.y,pw,10*(1-k/9)); g.strokeRect(q.x+d*q.w/2-pw/2,q.y,pw,10*(1-k/9)); }); }
+    const n=16;
+    for(let k=n-1;k>=0;k--){ const a0=pts(k/n), a1=pts((k+0.8)/n);
+      g.fillStyle=k%3===1?'#5a3d26':k%3?'#4a3220':'#533824'; g.strokeStyle='#1d140c'; g.lineWidth=0.8;
+      g.beginPath(); g.moveTo(a0.x-a0.w/2,a0.y); g.lineTo(a0.x+a0.w/2,a0.y); g.lineTo(a1.x+a1.w/2,a1.y); g.lineTo(a1.x-a1.w/2,a1.y); g.closePath(); g.fill(); g.stroke(); }
+    // a lantern post at the end of the pier
+    const e=pts(0.86);
+    g.fillStyle='#2a1c12'; g.strokeStyle='#1d140c'; g.lineWidth=0.8; g.fillRect(e.x+2,e.y-22,2.4,22); g.strokeRect(e.x+2,e.y-22,2.4,22);
+    g.fillRect(e.x+2,e.y-22,7,1.8);
+    dlcCoverGlow(g,e.x+8,e.y-15,15,'rgba(255,170,70,.7)');
+    g.fillStyle='#ffcf6a'; g.lineWidth=1; g.beginPath(); g.rect(e.x+5.5,e.y-18.5,5,6.5); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(e.x+8,e.y-20); g.lineTo(e.x+8,e.y-21); g.stroke();
+    g.fillStyle='rgba(255,190,90,.35)'; g.beginPath(); g.ellipse(e.x+6,e.y+1,8,2,0,0,Math.PI*2); g.fill();
+    g.restore();
+    dlcCoverTitle(g,"Devil's Docks",'#ff6a4a','rgba(255,40,30,.9)');
+  }
+};
+// any other pack: a sunny field in the colours of its first level, with a tree and a road
+function dlcCoverDefault(g,p){
+  const lv=p.levels&&p.levels[0], code=lv&&lv.code||{};
+  const reg=lv&&REGIONS.find(r=>r.id===lv.region)||REGIONS[0];
+  const ground=code.ground||reg.ground||'#83A84E', path=code.pathCol||reg.pathCol||'#c2a46a';
+  let h=0; for(const ch of String(p.id))h=(h*31+ch.charCodeAt(0))>>>0;
+  dlcCoverSky(g,[[0,'#6fb3e0'],[0.7,'#cfe8f0'],[1,'#f5ecd0']]);
+  g.fillStyle='rgba(255,255,255,.85)'; const r=dlcCoverRand(h);
+  for(let i=0;i<3;i++){ const x=r()*DLC_COVER_W, y=48+r()*30; [[0,0,9],[8,-3,7],[-8,1,6],[15,2,5]].forEach(([dx,dy,s])=>{ g.beginPath(); g.arc(x+dx,y+dy,s,0,Math.PI*2); g.fill(); }); }
+  dlcCoverHill(g,104,6,'rgba(0,0,0,.12)',h);
+  dlcCoverHill(g,110,5,ground,h+1);
+  g.fillStyle=path; g.strokeStyle='rgba(0,0,0,.25)'; g.lineWidth=1;
+  g.beginPath(); g.moveTo(34,DLC_COVER_H); g.quadraticCurveTo(70,132,58,108); g.lineTo(64,108); g.quadraticCurveTo(84,134,62,DLC_COVER_H); g.closePath(); g.fill(); g.stroke();
+  const kinds=['oak','birch','apple','pine'];
+  dlcCoverSprite(g,24,122,1.6,c=>drawTreeSprite(c,kinds[h%4],0));
+  dlcCoverSprite(g,98,128,1.9,c=>drawTreeSprite(c,kinds[(h>>3)%4],0));
+  dlcCoverTitle(g,p.name,'#fff3c8',null);
+  if(p.levels&&p.levels.length)dlcCoverRibbon(g,trText('LEVELS')+': '+p.levels.length,'#b5482a');
+}
+function dlcCover(p){
+  const cv=document.createElement('canvas'), k=2; cv.className='dlcCover'; cv.width=DLC_COVER_W*k; cv.height=DLC_COVER_H*k;
+  const draw=()=>{ const g=cv.getContext('2d'); g.setTransform(k,0,0,k,0,0); g.clearRect(0,0,DLC_COVER_W,DLC_COVER_H);
+    try{ (DLC_COVERS[p.id]||(c=>dlcCoverDefault(c,p)))(g); }catch(e){ g.fillStyle='#3a2a1a'; g.fillRect(0,0,DLC_COVER_W,DLC_COVER_H); dlcCoverTitle(g,p.name,'#fff3c8',null); }
+    g.strokeStyle='rgba(255,255,255,.25)'; g.lineWidth=1; g.strokeRect(1.5,1.5,DLC_COVER_W-3,DLC_COVER_H-3); };
+  draw(); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);   // the title is drawn again once the game's lettering has loaded
+  return cv;
+}
+Object.assign(I18N.ru,{"SKIN PACK":"НАБОР СТИЛЕЙ","LEVELS":"УРОВНИ"});
 function openDLC(){ goTo('dlcScreen'); dlcMsg(''); renderDLC(); dlcRefreshFolder(); }
 function renderDLC(){
   const box=document.getElementById('dlcFolderBox');
@@ -9178,9 +9342,11 @@ function renderDLC(){
   if(!all.length){ const e=document.createElement('div'); e.className='dlcEmpty';
     e.textContent=DESK?'No DLC yet. Put a DLC file in the DLC folder, or drop it above.':'No DLC yet. Drop a DLC file above.'; list.appendChild(e); }
   all.forEach(p=>{
-    const c=document.createElement('div'); c.className='dlcCard';
-    if(p.bad){ c.innerHTML='<h3></h3><p></p>'; c.querySelector('h3').textContent=p.file; c.querySelector('h3').setAttribute('data-notr','');
+    const card=document.createElement('div'); card.className='dlcCard';
+    if(p.bad){ const c=card; c.innerHTML='<h3></h3><p></p>'; c.querySelector('h3').textContent=p.file; c.querySelector('h3').setAttribute('data-notr','');
       c.querySelector('p').textContent=p.bad; list.appendChild(c); return; }
+    const c=document.createElement('div'); c.className='dlcBody';
+    card.classList.add('withCover'); card.append(dlcCover(p),c);
     if(p.stored){ const rm=document.createElement('button'); rm.className='dlcRemove'; rm.textContent='Remove';
       rm.onclick=()=>{ dlcStore.packs=dlcStore.packs.filter(raw=>{ try{ return dlcParse(raw).id!==p.id; }catch(e){ return false; } }); dlcSave(); dlcMsg('DLC removed.'); renderDLC(); if(p.music)restartMusic(); };
       c.appendChild(rm); }
@@ -9198,7 +9364,7 @@ function renderDLC(){
     const lv=document.createElement('div'); lv.className='dlcLevels';
     p.levels.forEach((L,i)=>{ const b=document.createElement('button'); b.className='toolBtn'+(dlcStore.beaten[p.id+'/'+i]?' done':'');
       b.setAttribute('data-notr',''); b.textContent=(dlcStore.beaten[p.id+'/'+i]?'✓ ':'')+L.name; b.onclick=()=>playDLC(p,i); lv.appendChild(b); });
-    c.appendChild(lv); list.appendChild(c);
+    c.appendChild(lv); list.appendChild(card);
   });
   trNode(list);
 }
